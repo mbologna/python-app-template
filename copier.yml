@@ -366,7 +366,7 @@ _message_after_copy: |
     cd {{ _copier_conf.dst_path }}
     uv lock
     uv run pytest && uv run ruff check . && uv run ruff format --check .
-    pre-commit install
+    uv run pre-commit install
   {%- if kind == 'package' %}
   {%- if pypi_publish %}
   Release by merging Conventional Commits: the weekly auto-release run tags
