@@ -114,6 +114,7 @@ jobs:
           - name: GitHub, package, no releases
             answers: |
               kind: package
+              precommit_exclude: ^tests/fixtures/
             package: true
           - name: GitHub, package library on PyPI, Python 3.10 floor
             answers: |
@@ -179,7 +180,13 @@ jobs:
           else
             test ! -e .github/workflows/publish.yml
           fi
-          ! grep -inE 'image|dockerfile|uid' README.md AGENTS.md
+          if grep -inE 'image|dockerfile|uid' README.md AGENTS.md; then exit 1; fi
+          # No Dockerfile, so no hadolint hook.
+          if grep -q 'id: hadolint' .pre-commit-config.yaml; then exit 1; fi
+          exclude=$(sed -n 's/^precommit_exclude: //p' .copier-answers.yml)
+          if [ -n "$exclude" ]; then
+            grep -qx "exclude: '$exclude'" .pre-commit-config.yaml
+          fi
 
       - name: Lint and test
         working-directory: ${{ env.OUT }}

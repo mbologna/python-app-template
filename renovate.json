@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>mbologna/.github//renovate-config.json"],
-  "description": "The template's files under template/ are Jinja, which most managers don't look at or can't parse. The Dockerfile manager and the workflow manager's action pins read them line by line, so they only need the file names; setup-uv's version input, the GitLab CI file and pyproject.toml's uv_build range get regex managers. Files without the .jinja suffix (requirements-uv.txt, .pre-commit-config.yaml, renovate.json) are found by the default managers. Dependency floors (>= in pyproject.toml.jinja) have no manager on purpose: a project lists its own dependencies on the lines after the template's, so a floor bump conflicts in every project's copier update, while uv.lock carries the version actually installed.",
+  "description": "The template's files under template/ are Jinja, which most managers don't look at or can't parse. The Dockerfile manager and the workflow manager's action pins read them line by line, so they only need the file names; setup-uv's version input, the GitLab CI file and pyproject.toml's uv_build range get regex managers. The pre-commit config's hook revs get one too. Files without the .jinja suffix (requirements-uv.txt, renovate.json) are found by the default managers. Dependency floors (>= in pyproject.toml.jinja) have no manager on purpose: a project lists its own dependencies on the lines after the template's, so a floor bump conflicts in every project's copier update, while uv.lock carries the version actually installed.",
   "dockerfile": {
     "managerFilePatterns": ["/(^|/)Dockerfile$/", "/^template/Dockerfile\\.jinja$/"]
   },
@@ -23,6 +23,20 @@
       "matchStrings": ["component: gitlab\\.com/(?<depName>mbologna/ci-templates)/[a-z-]+@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "datasourceTemplate": "gitlab-tags",
       "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "The hook repositories' revs in the rendered .pre-commit-config.yaml: Jinja the pre-commit manager can't parse. Same depName and datasource as that manager, so the preset's pre-commit rules apply.",
+      "managerFilePatterns": ["/^template/\\.pre-commit-config\\.yaml\\.jinja$/"],
+      "matchStrings": ["repo: https://github\\.com/(?<depName>[^/\\s]+/[^/\\s]+)\\n\\s+rev: (?<currentValue>\\S+)"],
+      "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
+      "description": "mypy and bandit, which the rendered pre-commit hooks add to the project's environment for the run (uv run --with name==version).",
+      "managerFilePatterns": ["/^template/\\.pre-commit-config\\.yaml\\.jinja$/"],
+      "matchStrings": ["--with (?<depName>[a-z0-9_.-]+)(?:\\[[a-z,]+\\])?==(?<currentValue>\\d+(?:\\.\\d+)*)"],
+      "datasourceTemplate": "pypi"
     },
     {
       "customType": "regex",

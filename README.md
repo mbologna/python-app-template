@@ -56,6 +56,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `sample_code` | yes | Generates the example package and its tests; answer no when adopting the template |
 | `main_module` | yes | The package has a `__main__.py`; coverage leaves that file out |
 | `coverage_fail_under` | 80 | The coverage gate, `fail_under` in `pyproject.toml`; a decimal such as `99.4` works. Raise it through this answer (see [Updates](#updates)), so `.copier-answers.yml` and `pyproject.toml` agree |
+| `precommit_exclude` | empty | A regular expression for files no pre-commit hook may touch, such as golden files with CRLF line endings: a top-level `exclude:` in `.pre-commit-config.yaml` |
 
 ### The image
 
@@ -233,7 +234,9 @@ Copier leaves it inline to resolve.
 first copy and never again. The choices are `Dockerfile`, `ci` (the forge's
 CI file), `.dockerignore`, `.gitignore` and `.pre-commit-config.yaml`; a
 package, which has no `Dockerfile` or `.dockerignore`, can't choose those
-two.
+two. A local top-level `exclude:` in `.pre-commit-config.yaml` belongs in
+the `precommit_exclude` answer instead, which keeps the file the
+template's.
 `README.md`, `AGENTS.md`, `CLAUDE.md` and `LICENSE` are always owned.
 
 The cost of owning a file is that template fixes to it stop arriving: a new
