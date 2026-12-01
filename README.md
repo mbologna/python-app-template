@@ -86,6 +86,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `codecov` | no | GitHub: uploads the coverage report to Codecov |
 | `test_python_floor` | no | GitHub package with a `python_floor` below 3.15: a second `python-ci` job runs the same checks on the floor. See [Package mode](#package-mode) |
 | `smoke_cmd` | GitHub: `<project_name> --help`; GitLab: `auto` | Apps only. GitHub: a shell command docker-ci runs in the image (entry point overridden, no network) that must exit 0. GitLab: container-app's `smoke_cmd`, which is `auto` (import every installed package), `none`, or the arguments to run the image with |
+| `image_platforms` | empty | GitHub app: docker-ci's `platforms`, comma-separated. Empty builds docker-ci's default, `linux/amd64,linux/arm64`; `linux/amd64` alone halves the build minutes of an image that runs only on amd64 hosts, which counts in a private repository |
 | `extra_images` | empty | GitLab app: subdirectories with their own `Dockerfile`. Each builds `$CI_REGISTRY_IMAGE/<subdirectory>` through container-app's `images` input. See [Several images](#several-images) |
 | `changed_images_only` | yes | GitLab app, with `extra_images`: container-app's `changed_images_only`. Yes: a release rebuilds only the images whose files changed, and those a fresh rebuild names. No: every release rebuilds every image. See [Several images](#several-images) |
 | `owned_files` | none | Files the project owns; see [Owning a file](#owning-a-file) |

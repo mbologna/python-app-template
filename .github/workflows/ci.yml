@@ -87,6 +87,7 @@ jobs:
               license: Apache-2.0
               codecov: true
               main_module: false
+              image_platforms: linux/amd64
             run: demo-app --help
             user: "65532:65532"
             port: ""
@@ -157,6 +158,10 @@ jobs:
           # The gate is rendered as answered, a decimal included.
           gate=$(sed -n 's/^coverage_fail_under: //p' "$OUT/.copier-answers.yml")
           grep -qx "fail_under = $gate" "$OUT/pyproject.toml"
+          platforms=$(sed -n 's/^image_platforms: //p' "$OUT/.copier-answers.yml" | sed "s/^''$//")
+          if [ -n "$platforms" ]; then
+            grep -qx "      platforms: $platforms" "$OUT/.github/workflows/ci.yml"
+          fi
           # license: other leaves LICENSE and LICENSES/ to the project.
           if grep -q '^license: other$' "$OUT/.copier-answers.yml"; then
             printf 'MIT License\n' > "$OUT/LICENSE"

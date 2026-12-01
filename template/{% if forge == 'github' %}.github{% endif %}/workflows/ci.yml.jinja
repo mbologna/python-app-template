@@ -75,6 +75,11 @@ jobs:
     uses: mbologna/.github/.github/workflows/docker-ci.yml@9f87ecddca50363e8e60d1c3f22edc1bfb10e762 # main
     with:
       image_name: {{ project_name }}
+{%- if image_platforms %}
+      # Only the platforms the image runs on: each is a build of its own, and
+      # a private repository pays for every build minute.
+      platforms: {{ image_platforms | replace(' ', '') }}
+{%- endif %}
 {%- if releases %}
       # Only release tags publish the image (auto-release dispatches
       # their build); pull requests build it without pushing.
