@@ -40,14 +40,14 @@
 
 {% if ships_releases or pypi_publish -%}
 - Conventional Commits, header at most 72 characters. The commit subjects
-  that reach main are the release notes: `feat`/`fix`/`perf` release, `refactor`,
+  that reach main are the release notes: `feat`/`fix`/`perf`/`revert` release, `refactor`,
   `test`, `docs`, `ci`, `chore` don't (a dependency update to runtime files
   ships in the weekly maintenance release). CI lints every commit with
   [commitlint-config-mbologna](https://github.com/mbologna/commitlint-config)
   and rejects `fixup!` commits; {{ request }}s merge with a merge commit.
 {%- elif changelog_releases -%}
 - Conventional Commits, header at most 72 characters. The commit subjects
-  that reach main are the changelog: `feat`/`fix`/`perf` release, `refactor`,
+  that reach main are the changelog: `feat`/`fix`/`perf`/`revert` release, `refactor`,
   `test`, `docs`, `ci`, `chore` don't (a dependency update to runtime files
   goes into the weekly maintenance release). CI lints every commit with
   [commitlint-config-mbologna](https://github.com/mbologna/commitlint-config)
