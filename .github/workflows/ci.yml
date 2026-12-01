@@ -3,11 +3,13 @@ name: CI
 # Renders the template in several answer combinations and checks that each
 # result passes its own checks: ruff, the tests with the coverage gate,
 # pre-commit, actionlint on GitHub, and for an app hadolint, the image build
-# and a smoke test of the image. A second job updates a project rendered
-# from the latest release to this commit and checks that the update equals
-# a fresh copy. Monday's schedule
-# releases the template (auto-release, conventional), and each vX.Y.Z tag
-# is what Renovate's copier manager offers the generated repositories.
+# and a smoke test of the image. A second job updates projects rendered from
+# the latest release to this commit and checks that each update equals a
+# fresh copy. A third lints this repository: actionlint on its workflows, a
+# README row for every question, and a render with the oldest Copier that
+# copier.yml allows. Monday's schedule releases the template (auto-release,
+# conventional), and each vX.Y.Z tag is what Renovate's copier manager offers
+# the generated repositories.
 
 "on":
   push:
@@ -226,12 +228,24 @@ jobs:
           ! docker run --rm --entrypoint sh demo-app:ci -c 'command -v pip || command -v uv || command -v git'
 
   update:
-    name: Update from the latest release (${{ matrix.forge }})
+    name: Update from the latest release (${{ matrix.name }})
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        forge: [github, gitlab]
+        include:
+          # The first two names are required checks in the main branch's
+          # ruleset: renaming them blocks every pull request.
+          - name: github
+            answers: ""
+          - name: gitlab
+            answers: -d forge=gitlab
+          - name: GitHub, changelog releases
+            answers: -d releases=false -d changelog_releases=true
+          - name: GitHub, package on PyPI
+            answers: -d kind=package -d changelog_releases=true -d pypi_publish=true
+          - name: GitLab, package
+            answers: -d forge=gitlab -d kind=package
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -246,13 +260,14 @@ jobs:
       # same as a fresh copy: no conflict, no leftover, and no --trust.
       - name: Update and compare with a fresh copy
         env:
-          FORGE: ${{ matrix.forge }}
+          ANSWERS: ${{ matrix.answers }}
         run: |
           git config --global user.email ci@example.com
           git config --global user.name CI
           latest=$(git describe --tags --abbrev=0 --match 'v*.*.*' HEAD)
           echo "Latest release: $latest"
-          answers=(-d project_name=demo-app -d 'description=A rendered example' -d "forge=$FORGE")
+          # shellcheck disable=SC2206 # ANSWERS is a word list of -d options
+          answers=(-d project_name=demo-app -d 'description=A rendered example' $ANSWERS)
           uvx --from "$COPIER" copier copy --quiet --defaults --vcs-ref "$latest" "${answers[@]}" "$PWD" "$RUNNER_TEMP/old"
           (cd "$RUNNER_TEMP/old" && git init -q && git add -A && git commit -qm "copy $latest")
           uvx --from "$COPIER" copier update --quiet --defaults --vcs-ref HEAD "$RUNNER_TEMP/old"
@@ -266,8 +281,54 @@ jobs:
           diff -ru --exclude=.git --exclude=README.md --exclude=AGENTS.md \
             --exclude=CLAUDE.md --exclude=LICENSE old new
 
+  lint:
+    name: Lint the repository
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.9"
+
+      # The same runner-label config as the render job's actionlint step.
+      - name: actionlint
+        run: |
+          printf 'self-hosted-runner:\n  labels:\n    - ubuntu-26.04\n' > "$RUNNER_TEMP/actionlint.yaml"
+          uvx --from "$ACTIONLINT" actionlint -config-file "$RUNNER_TEMP/actionlint.yaml"
+
+      # AGENTS.md: a new question gets a row in the README's question tables.
+      - name: Every question has a README row
+        run: |
+          missing=0
+          for q in $(grep -oE '^[a-z][a-z0-9_]*:$' copier.yml | tr -d :); do
+            if ! grep -q "^| \`$q\` |" README.md; then
+              echo "::error file=README.md::no row for the question $q"; missing=1
+            fi
+          done
+          exit "$missing"
+
+      # _min_copier_version must render what the pinned Copier renders: an
+      # older Copier mishandles features the template uses (9.5 renders a
+      # templated _exclude entry as an empty pattern, 9.7 rejects a
+      # package's owned_files).
+      - name: Render with the oldest Copier allowed
+        run: |
+          min=$(sed -n 's/^_min_copier_version: "\(.*\)"$/\1/p' copier.yml)
+          echo "Oldest Copier allowed: $min"
+          for answers in "" "-d kind=package -d owned_files=[ci]" "-d forge=gitlab -d extra_images=worker"; do
+            for copier in "copier==$min" "$COPIER"; do
+              out="$RUNNER_TEMP/${copier#copier==}-${answers//[^a-z]/}"
+              # shellcheck disable=SC2086 # answers is a word list of -d options
+              uvx --python 3.13 --from "$copier" copier copy --quiet --defaults --vcs-ref HEAD \
+                -d project_name=demo-app -d 'description=A rendered example' $answers . "$out"
+            done
+            diff -r -I '^_commit:' "$RUNNER_TEMP/$min-${answers//[^a-z]/}" "$RUNNER_TEMP/${COPIER#copier==}-${answers//[^a-z]/}"
+          done
+
   auto-release:
-    needs: [render, update]
+    needs: [render, update, lint]
     permissions:
       contents: write
     uses: mbologna/.github/.github/workflows/auto-release.yml@9f87ecddca50363e8e60d1c3f22edc1bfb10e762 # main
