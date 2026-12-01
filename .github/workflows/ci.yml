@@ -341,6 +341,18 @@ jobs:
           done
           exit "$missing"
 
+      # scripts/check-project-docs.py must accept the docs the template
+      # renders, for an app, a package and a GitLab project.
+      - name: The docs check passes a fresh render
+        run: |
+          for answers in "" "-d kind=package -d changelog_releases=true" "-d forge=gitlab"; do
+            out="$RUNNER_TEMP/docs-${answers//[^a-z]/}"
+            # shellcheck disable=SC2086 # answers is a word list of -d options
+            uvx --from "$COPIER" copier copy --quiet --defaults --vcs-ref HEAD \
+              -d project_name=demo-app -d 'description=A rendered example' $answers . "$out"
+            python3 scripts/check-project-docs.py --vcs-ref HEAD "$out"
+          done
+
       # _min_copier_version must render what the pinned Copier renders: an
       # older Copier mishandles features the template uses (9.5 renders a
       # templated _exclude entry as an empty pattern, 9.7 rejects a

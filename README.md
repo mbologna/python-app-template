@@ -1,6 +1,10 @@
 # python-app-template
 
 [![CI](https://github.com/mbologna/python-app-template/actions/workflows/ci.yml/badge.svg)](https://github.com/mbologna/python-app-template/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/mbologna/python-app-template?sort=semver)](https://github.com/mbologna/python-app-template/releases)
+[![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/copier-org/copier)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://docs.renovatebot.com/)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
 
 A [Copier](https://copier.readthedocs.io/) template for a small Python
 application shipped as a container image: a CronJob, a bot or a small web
@@ -52,6 +56,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `license` | `MIT` | `MIT`, `Apache-2.0` and `GPL-3.0-only` write `LICENSE`, `license` in `pyproject.toml` and the image's licences label. `other` takes `license_expression`. `none` writes no licence file or metadata |
 | `license_expression` | | With `license: other`: an SPDX expression such as `MIT AND GPL-3.0-only`. The project provides `LICENSE` and the other texts in `LICENSES/`; both go into the wheel and the image |
 | `forge` | `github` | Picks the CI and the image registry (GHCR or the GitLab project registry) |
+| `repo_public` | yes | GitHub: the repository is public. No leaves the latest-release badge out of `README.md`, since shields.io can't read a private repository |
 | `notifications` | yes | Adds apprise and `APPRISE_URL` |
 | `sample_code` | yes | Generates the example package and its tests; answer no when adopting the template |
 | `main_module` | yes | The package has a `__main__.py`; coverage leaves that file out |
@@ -247,6 +252,30 @@ the `precommit_exclude` answer instead, which keeps the file the
 template's.
 `README.md`, `AGENTS.md`, `CLAUDE.md` and `LICENSE` are always owned.
 
+Owned or not, every project's `README.md` and `AGENTS.md` keep one
+skeleton, so the projects read alike and a template change to the shared
+text can be ported by hand:
+
+- `README.md`: the title, the badges the template renders for the answers
+  (CI, coverage, the latest release, PyPI or the Python floor, the image,
+  and the tools: uv, Ruff, mypy, bandit, pre-commit, Renovate, Conventional
+  Commits, Copier), the description, the project's own sections, then
+  Development, Why not an existing tool, Versioning and Licence. The
+  template renders a stub under Why not an existing tool for the project
+  to replace.
+- `AGENTS.md`: `AGENTS.md: <name>`, Layout, Conventions, the project's own
+  sections, Versioning and Template.
+
+The badges and the Versioning, Licence and Template sections are the
+template's text for the project's answers. `scripts/check-project-docs.py`
+renders each project's answers and compares, and a project with a private
+GitHub repository answers `repo_public: false`, which leaves out the one
+badge shields.io can't read there:
+
+```sh
+python3 scripts/check-project-docs.py ~/src/my-app ~/src/my-tool
+```
+
 The cost of owning a file is that template fixes to it stop arriving: a new
 base image digest, a security change to the build, a CI input. Own a file
 when its local part is larger than the template's, such as a Dockerfile
@@ -378,15 +407,19 @@ is checked for the files it must not have, and for a `README.md` and
 app and a package on each forge, and an app in the changelog mode) from the
 latest release, updates each to the commit under test and checks that the
 result equals a fresh copy. A third runs actionlint on this repository's
-workflows, checks that every question has a row in the tables above, and
-renders three projects with the oldest Copier that `_min_copier_version`
-allows, which must match the pinned Copier's output. Locally:
+workflows, checks that every question has a row in the tables above, runs
+`scripts/check-project-docs.py` on fresh renders, and renders three
+projects with the oldest Copier that `_min_copier_version` allows, which
+must match the pinned Copier's output. Locally:
 
 ```sh
 uvx copier copy --defaults --vcs-ref HEAD -d project_name=demo-app -d description=Demo . /tmp/demo-app
 cd /tmp/demo-app && uv lock && uv run pytest --cov && docker build -t demo-app . && docker run --rm demo-app --help
 ```
 
-With uncommitted changes, `--vcs-ref HEAD` renders the working tree.
+With uncommitted changes, `--vcs-ref HEAD` renders the working tree. After
+a release that changes `README.md.jinja` or `AGENTS.md.jinja`, run
+`scripts/check-project-docs.py` on the generated projects and port the
+change to the ones it reports: those files never update by themselves.
 Renovate keeps the pins under `template/` current: `renovate.json` points
 its managers at the `.jinja` files.
