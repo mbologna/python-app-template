@@ -1,5 +1,10 @@
 # Local checks before each commit (CI runs ruff and the tests again).
 # Install once: uv run pre-commit install
+{%- if precommit_exclude %}
+
+# Files no hook may touch (the precommit_exclude answer).
+exclude: '{{ precommit_exclude | replace("'", "''") }}'
+{%- endif %}
 
 repos:
   # ruff, mypy and bandit run in the project's environment (uv run), so the

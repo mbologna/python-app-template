@@ -119,6 +119,16 @@ coverage_fail_under:
     {% if coverage_fail_under is not number or coverage_fail_under is sameas true or coverage_fail_under is sameas false
     or coverage_fail_under < 0 or coverage_fail_under > 100 %}Use a number from 0 to 100.{% endif %}
 
+precommit_exclude:
+  type: str
+  help: >-
+    Files no pre-commit hook may touch, as one regular expression (a
+    top-level exclude:), e.g. ^tests/fixtures/ for golden files; empty for
+    none
+  default: ""
+  validator: >-
+    {% if '\n' in precommit_exclude %}Use one line.{% endif %}
+
 # --- The image --------------------------------------------------------------
 # Every question here has `when: kind == 'app'`; a package skips them.
 
