@@ -50,9 +50,12 @@ repos:
   - repo: https://github.com/python-jsonschema/check-jsonschema
     rev: 0.39.0
     hooks:
+{%- if forge == 'github' %}
       - id: check-github-workflows
+{%- endif %}
       - id: check-renovate
         additional_dependencies: ['json5']
+{%- if kind == 'app' %}
 
   - repo: https://github.com/hadolint/hadolint
     rev: v2.15.1
@@ -60,6 +63,7 @@ repos:
       - id: hadolint
         # A Dockerfile under tests/ is a fixture, never built into an image.
         exclude: ^tests/
+{%- endif %}
 
 # No commit-msg hook here: the commit rules (commitlint-config-mbologna) are
 # checked locally by the dotfiles' global commit-msg hook and in CI on every
