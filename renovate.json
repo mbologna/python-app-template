@@ -33,6 +33,13 @@
     },
     {
       "customType": "regex",
+      "description": "mypy and bandit, which the rendered pre-commit hooks add to the project's environment for the run (uv run --with name==version).",
+      "managerFilePatterns": ["/^template/\\.pre-commit-config\\.yaml\\.jinja$/"],
+      "matchStrings": ["--with (?<depName>[a-z0-9_.-]+)(?:\\[[a-z,]+\\])?==(?<currentValue>\\d+(?:\\.\\d+)*)"],
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
       "description": "setup-uv's version input in the rendered workflows: the github-actions manager reads it only from a workflow it can parse as YAML, which a Jinja file is not. Same depName as the preset's uv group, so it moves with requirements-uv.txt.",
       "managerFilePatterns": ["/^template/.+/workflows/[^/]+\\.ya?ml\\.jinja$/"],
       "matchStrings": ["uses: astral-sh/setup-uv@[0-9a-f]{40}[^\\n]*\\n(?:[ \\t]+.*\\n){0,3}?[ \\t]+version: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],

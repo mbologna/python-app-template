@@ -63,6 +63,9 @@
 - Dependencies: `uv add <pkg>`; uv.lock is committed and {% if package %}CI installs it
   with{% else %}the image installs
   it with{% endif %} `--locked`. `exclude-newer` keeps releases younger than 7 days out.
+- The pre-commit hooks run ruff, mypy and bandit in the project's
+  environment (`uv run`): type stubs (`types-requests` and the like) go in
+  the `dev` group, `uv add --dev <stubs>`.
 {%- if notifications %}
 - Notifications go through `notify()` (the apprise library) with the
   `APPRISE_URL` environment variable: one URL or several space-separated
