@@ -1,5 +1,5 @@
 {%- set slim = base_variant != "alpine" -%}
-{%- set has_license_file = license not in ["none"] -%}
+{%- set has_license_file = license != "none" -%}
 {%- set ships_releases = forge == "gitlab" or releases -%}
 # Build stage: a pinned uv installs exactly what uv.lock pins into
 # /opt/venv. Same base image and digest as the runtime stage, so compiled
