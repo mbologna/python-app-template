@@ -94,8 +94,9 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 Docker Hub pushes are off in every generated project: docker-ci pushes to
 GHCR only unless a caller sets `push_to_dockerhub`.
 
-Every question added since v1.1.3 defaults to what v1.1.3 rendered: an
-update that answers none of them brings only the release's fixes.
+A question's default renders what the template rendered before the
+question existed, so an update that answers none of the new questions
+brings only the release's fixes.
 
 ## Release modes
 
