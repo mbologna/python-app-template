@@ -1,4 +1,5 @@
 {%- set package = kind == 'package' -%}
+{%- set request = 'pull request' if forge == 'github' else 'merge request' -%}
 {%- set ships_releases = not package and (forge == 'gitlab' or releases) -%}
 {%- set standard = '[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md)' -%}
 {%- set tag_rules %}
@@ -43,14 +44,14 @@
   `test`, `docs`, `ci`, `chore` don't (a dependency update to runtime files
   ships in the weekly maintenance release). CI lints every commit with
   [commitlint-config-mbologna](https://github.com/mbologna/commitlint-config)
-  and rejects `fixup!` commits; pull requests merge with a merge commit.
+  and rejects `fixup!` commits; {{ request }}s merge with a merge commit.
 {%- elif changelog_releases -%}
 - Conventional Commits, header at most 72 characters. The commit subjects
   that reach main are the changelog: `feat`/`fix`/`perf` release, `refactor`,
   `test`, `docs`, `ci`, `chore` don't (a dependency update to runtime files
   goes into the weekly maintenance release). CI lints every commit with
   [commitlint-config-mbologna](https://github.com/mbologna/commitlint-config)
-  and rejects `fixup!` commits; pull requests merge with a merge commit.
+  and rejects `fixup!` commits; {{ request }}s merge with a merge commit.
 {%- if not package %}
 - Every push to main that changes the image publishes it as `latest` and
   `sha-<commit>`{% if cloud_run != 'none' %} and deploys it, by digest, to the Cloud Run {{ cloud_run }}{% endif %}.
@@ -58,7 +59,7 @@
 {%- else -%}
 - Conventional Commits, header at most 72 characters. CI lints every commit
   with [commitlint-config-mbologna](https://github.com/mbologna/commitlint-config)
-  and rejects `fixup!` commits; pull requests merge with a merge commit.
+  and rejects `fixup!` commits; {{ request }}s merge with a merge commit.
 {%- if not package %}
 - Every push to main that changes the image publishes it as `latest` and
   `sha-<commit>`{% if cloud_run != 'none' %} and deploys it to the Cloud Run {{ cloud_run }}{% endif %}.
@@ -141,7 +142,7 @@ Unversioned: no tags and no releases, per the
 ## Template
 
 The skeleton comes from https://github.com/mbologna/python-app-template
-(`.copier-answers.yml`). Renovate's copier manager opens a pull request
+(`.copier-answers.yml`). Renovate's copier manager opens a {{ request }}
 for each template release; resolve conflicts in favour of this project's
 code. By hand: `uvx copier update`, then `uv lock` if dependencies changed.
 To change an answer: `uvx copier update -d <question>=<value>`.

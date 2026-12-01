@@ -131,7 +131,7 @@ otherwise pick an older one, on which some pre-commit hooks don't install.
 
 The skeleton ({% if not package %}Dockerfile, {% endif %}CI, lint and test configuration) comes from
 [python-app-template](https://github.com/mbologna/python-app-template);
-Renovate proposes its updates as pull requests.
+Renovate proposes its updates as {{ 'pull' if forge == 'github' else 'merge' }} requests.
 
 ## Why not an existing tool
 
