@@ -52,8 +52,15 @@ with any question you add or change.
 - The entry point follows one rule: one program is the `ENTRYPOINT`;
   several programs get a default `CMD`, or none, and the deployment picks
   one (README, "Entry points").
-- Every pin in `template/` must stay visible to Renovate: a new pinned
-  file type needs a manager pattern or a regex manager in `renovate.json`.
+- Every exact pin and digest in `template/` must stay visible to Renovate:
+  a new pinned file type needs a manager pattern or a regex manager in
+  `renovate.json`. Dependency floors (`>=` in `pyproject.toml.jinja`) get
+  none and are never bumped: projects list their own dependencies on the
+  lines after the template's, and `uv.lock` carries the installed version.
+- Don't change lines that projects routinely edit next to: the dependency
+  lists, `fail_under`, the end of `.gitignore` and `.dockerignore`.
+  Renovate's copier manager commits a conflict as inline markers, and in a
+  file nothing parses no check notices them.
 - Public repository: keep examples generic. No names of private projects,
   hosts or the services they run.
 - Watch Jinja whitespace: a `{%-` or `-%}` in the wrong place joins or

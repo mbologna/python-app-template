@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>mbologna/.github//renovate-config.json"],
-  "description": "The template's files under template/ are Jinja, which most managers don't look at or can't parse. The Dockerfile and workflow managers read them line by line, so they only need the file names; the GitLab CI file and pyproject.toml get regex managers. Files without the .jinja suffix (requirements-uv.txt, .pre-commit-config.yaml, renovate.json) are found by the default managers.",
+  "description": "The template's files under template/ are Jinja, which most managers don't look at or can't parse. The Dockerfile manager and the workflow manager's action pins read them line by line, so they only need the file names; setup-uv's version input, the GitLab CI file and pyproject.toml's uv_build range get regex managers. Files without the .jinja suffix (requirements-uv.txt, .pre-commit-config.yaml, renovate.json) are found by the default managers. Dependency floors (>= in pyproject.toml.jinja) have no manager on purpose: a project lists its own dependencies on the lines after the template's, so a floor bump conflicts in every project's copier update, while uv.lock carries the version actually installed.",
   "dockerfile": {
     "managerFilePatterns": ["/(^|/)Dockerfile$/", "/^template/Dockerfile\\.jinja$/"]
   },
@@ -26,10 +26,20 @@
     },
     {
       "customType": "regex",
-      "description": "apprise in the rendered pyproject.toml (a Jinja template, which the pep621 manager doesn't read).",
+      "description": "setup-uv's version input in the rendered workflows: the github-actions manager reads it only from a workflow it can parse as YAML, which a Jinja file is not. Same depName as the preset's uv group, so it moves with requirements-uv.txt.",
+      "managerFilePatterns": ["/^template/.+/workflows/[^/]+\\.ya?ml\\.jinja$/"],
+      "matchStrings": ["uses: astral-sh/setup-uv@[0-9a-f]{40}[^\\n]*\\n(?:[ \\t]+.*\\n){0,3}?[ \\t]+version: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "depNameTemplate": "astral-sh/uv",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "The uv_build range in the rendered pyproject.toml's [build-system] (a Jinja template, which the pep621 manager doesn't read). Same depName as the preset's uv group.",
       "managerFilePatterns": ["/^template/pyproject\\.toml\\.jinja$/"],
-      "matchStrings": ["\"(?<depName>apprise)>=(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
-      "datasourceTemplate": "pypi"
+      "matchStrings": ["\"uv_build(?<currentValue>>=[\\d.]+,<[\\d.]+)\""],
+      "depNameTemplate": "uv_build",
+      "datasourceTemplate": "pypi",
+      "versioningTemplate": "pep440"
     }
   ]
 }
