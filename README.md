@@ -274,6 +274,7 @@ badge shields.io can't read there:
 
 ```sh
 python3 scripts/check-project-docs.py ~/src/my-app ~/src/my-tool
+python3 scripts/check-project-docs.py --data repo_public=false ~/src/my-private-app
 ```
 
 The cost of owning a file is that template fixes to it stop arriving: a new
