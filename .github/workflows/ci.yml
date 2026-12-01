@@ -190,7 +190,8 @@ jobs:
           if grep -inE 'image|dockerfile|uid' README.md AGENTS.md; then exit 1; fi
           # No Dockerfile, so no hadolint hook.
           if grep -q 'id: hadolint' .pre-commit-config.yaml; then exit 1; fi
-          exclude=$(sed -n 's/^precommit_exclude: //p' .copier-answers.yml)
+          # Copier records an empty answer as ''.
+          exclude=$(sed -n 's/^precommit_exclude: //p' .copier-answers.yml | sed "s/^''$//")
           if [ -n "$exclude" ]; then
             grep -qx "exclude: '$exclude'" .pre-commit-config.yaml
           fi
