@@ -88,7 +88,8 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `changed_images_only` | yes | GitLab app, with `extra_images`: container-app's `changed_images_only`. Yes: a release rebuilds only the images whose files changed, and those a fresh rebuild names. No: every release rebuilds every image. See [Several images](#several-images) |
 | `owned_files` | none | Files the project owns; see [Owning a file](#owning-a-file) |
 
-Docker Hub pushes are off in every generated project.
+Docker Hub pushes are off in every generated project: docker-ci pushes to
+GHCR only unless a caller sets `push_to_dockerhub`.
 
 Every question added since v1.1.3 defaults to what v1.1.3 rendered: an
 update that answers none of them brings only the release's fixes.
