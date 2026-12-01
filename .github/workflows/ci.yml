@@ -66,11 +66,12 @@ jobs:
             run: --help
             user: "1000:1000"
             port: "8080"
-          - name: GitHub, changelog releases, Cloud Run job
+          - name: GitHub, changelog releases, Cloud Run job, decimal gate
             answers: |
               releases: false
               changelog_releases: true
               cloud_run: job
+              coverage_fail_under: 79.5
             run: --help
             user: "1000:1000"
             port: ""
@@ -150,6 +151,9 @@ jobs:
           uvx --from "$COPIER" copier copy --defaults --vcs-ref HEAD \
             -d project_name=demo-app -d 'description=A rendered example' \
             --data-file "$RUNNER_TEMP/answers.yml" . "$OUT"
+          # The gate is rendered as answered, a decimal included.
+          gate=$(sed -n 's/^coverage_fail_under: //p' "$OUT/.copier-answers.yml")
+          grep -qx "fail_under = $gate" "$OUT/pyproject.toml"
           # license: other leaves LICENSE and LICENSES/ to the project.
           if grep -q '^license: other$' "$OUT/.copier-answers.yml"; then
             printf 'MIT License\n' > "$OUT/LICENSE"

@@ -108,9 +108,16 @@ main_module:
   default: true
 
 coverage_fail_under:
-  type: int
-  help: Minimum total test coverage, in percent ([tool.coverage.report] fail_under)
+  # yaml, not int: a ratcheted gate can be a decimal (99.4), and an int
+  # answer still renders, and is recorded, as it was.
+  type: yaml
+  help: >-
+    Minimum total test coverage, in percent ([tool.coverage.report]
+    fail_under), e.g. 80 or 99.4
   default: 80
+  validator: >-
+    {% if coverage_fail_under is not number or coverage_fail_under is sameas true or coverage_fail_under is sameas false
+    or coverage_fail_under < 0 or coverage_fail_under > 100 %}Use a number from 0 to 100.{% endif %}
 
 # --- The image --------------------------------------------------------------
 # Every question here has `when: kind == 'app'`; a package skips them.

@@ -55,7 +55,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `notifications` | yes | Adds apprise and `APPRISE_URL` |
 | `sample_code` | yes | Generates the example package and its tests; answer no when adopting the template |
 | `main_module` | yes | The package has a `__main__.py`; coverage leaves that file out |
-| `coverage_fail_under` | 80 | The coverage gate |
+| `coverage_fail_under` | 80 | The coverage gate, `fail_under` in `pyproject.toml`; a decimal such as `99.4` works. Raise it through this answer (see [Updates](#updates)), so `.copier-answers.yml` and `pyproject.toml` agree |
 
 ### The image
 
@@ -289,6 +289,16 @@ To change an answer, pass it to the update:
 ```sh
 uvx copier update --defaults -d runtime_packages=tzdata -d image_uid=65532
 ```
+
+`--vcs-ref=:current:` changes an answer without moving to a newer template
+version, for example to raise the coverage gate after adding tests:
+
+```sh
+uvx copier update --defaults --vcs-ref=:current: -d coverage_fail_under=92
+```
+
+Editing `fail_under` by hand leaves the answer behind, and a later update
+that touches the lines around it can put the old value back.
 
 An answer that replaces lines the project had edited for the same purpose
 conflicts once; resolve it in favour of the template's version, and remove
