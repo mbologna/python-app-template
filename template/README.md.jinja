@@ -107,7 +107,7 @@ mount a writable `/tmp`{% if writable_dirs.split() %} and {% for d in writable_d
 ## Development
 
 ```sh
-uv run pytest                     # with the coverage gate from pyproject.toml
+uv run pytest --cov               # fails below the coverage gate in pyproject.toml
 uv run ruff check . && uv run ruff format --check .
 uv run pre-commit install         # the same checks before each commit
 {%- if not package %}

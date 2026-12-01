@@ -414,7 +414,7 @@ _message_after_copy: |
   {{ project_name }} is ready. Next:
     cd {{ _copier_conf.dst_path }}
     uv lock
-    uv run pytest && uv run ruff check . && uv run ruff format --check .
+    uv run pytest --cov && uv run ruff check . && uv run ruff format --check .
     uv run pre-commit install
   {%- if kind == 'package' %}
   {%- if pypi_publish %}
