@@ -132,12 +132,14 @@ uv, ruff, pytest with the coverage gate, pre-commit and Renovate. It drops
 [The image](#the-image) except `script_target`, and `smoke_cmd`,
 `cloud_run`, `extra_images` and `changed_images_only`. `README.md` and
 `AGENTS.md` describe a package, with no image, UID or entry point.
+`script_target` works as for an app, and an empty answer renders no
+console script, for a library; `changelog_releases` alone picks the
+release mode (see [CI and delivery](#ci-and-delivery)). The questions only
+a package asks:
 
 | Question | Default | Effect |
 |---|---|---|
 | `python_floor` | `3.15` | The oldest Python the package supports, from 3.10 to 3.15: `requires-python = ">=<floor>"` and ruff's `target-version`. CI tests on Python 3.15, and on the floor too with `test_python_floor` |
-| `script_target` | `<package>:main` | The `project_name` console script, as for an app. Empty renders no `[project.scripts]`, for a library |
-| `changelog_releases` | no | Yes: auto-release tags `vX.Y.Z` on Monday's schedule with a GitHub or GitLab Release of the commit subjects; a tag builds nothing. No: no tags and no releases |
 | `pypi_publish` | no | GitHub, with `changelog_releases`: adds `.github/workflows/publish.yml`, which builds each tag with the tag's version and uploads it to PyPI with trusted publishing |
 | `test_python_floor` | no | GitHub, with a floor below 3.15: a `python-floor` job runs `python-ci` on the floor too. ruff's `target-version` keeps newer syntax out, but not newer standard library APIs |
 
