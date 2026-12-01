@@ -52,6 +52,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `license` | `MIT` | `MIT`, `Apache-2.0` and `GPL-3.0-only` write `LICENSE`, `license` in `pyproject.toml` and the image's licences label. `other` takes `license_expression`. `none` writes no licence file or metadata |
 | `license_expression` | | With `license: other`: an SPDX expression such as `MIT AND GPL-3.0-only`. The project provides `LICENSE` and the other texts in `LICENSES/`; both go into the wheel and the image |
 | `forge` | `github` | Picks the CI and the image registry (GHCR or the GitLab project registry) |
+| `repo_public` | yes | GitHub: the repository is public. No leaves the latest-release badge out of `README.md`, since shields.io can't read a private repository |
 | `notifications` | yes | Adds apprise and `APPRISE_URL` |
 | `sample_code` | yes | Generates the example package and its tests; answer no when adopting the template |
 | `main_module` | yes | The package has a `__main__.py`; coverage leaves that file out |

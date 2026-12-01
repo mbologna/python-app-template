@@ -89,6 +89,14 @@ forge:
     GitLab (mbologna/ci-templates components, images on the project registry): gitlab
   default: github
 
+repo_public:
+  type: bool
+  help: >-
+    GitHub: the repository is public (the README's release badge reads the
+    GitHub API, which shields.io can't for a private repository)
+  default: true
+  when: "{{ forge == 'github' }}"
+
 notifications:
   type: bool
   help: Send notifications through an Apprise API server (the apprise library, APPRISE_URL)
