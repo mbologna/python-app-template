@@ -1,4 +1,5 @@
 {%- set package = kind == 'package' -%}
+{%- set standard = '[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md)' -%}
 {%- set ships_releases = not package and (forge == 'gitlab' or releases) -%}
 {%- set forge_name = 'GitHub' if forge == 'github' else 'GitLab' -%}
 {%- set registry = 'ghcr.io/mbologna' if forge == 'github' else 'registry.gitlab.com/mbologna' -%}
@@ -70,7 +71,7 @@ on the push that brings it. Only a tag builds and pushes the image, as
 `X.Y.Z`, `X.Y` and `latest`, with the version in its
 `org.opencontainers.image.version` label. `version` in `pyproject.toml` is a
 placeholder and stays `0.0.0`. See the
-[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md).
+{{ standard }}.
 {%- elif package and pypi_publish -%}
 Releases follow SemVer: [auto-release](https://github.com/mbologna/auto-release)
 tags `vX.Y.Z` from the Conventional Commit types (`feat` minor; `fix`,
@@ -82,7 +83,7 @@ of the commit subjects, and `publish.yml` builds the tag with its version
 and publishes it to [PyPI](https://pypi.org/project/{{ project_name }}/) with
 trusted publishing. `version` in `pyproject.toml` is a placeholder and
 stays `0.0.0`. See the
-[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md).
+{{ standard }}.
 {%- elif package and changelog_releases -%}
 Releases are the git tags `vX.Y.Z` and their {{ forge_name }} Releases, a changelog
 of the commit subjects. They follow SemVer:
@@ -93,11 +94,11 @@ version when such a commit landed, or a maintenance patch when dependency
 updates are waiting; a `fix(security)` commit releases on the push that
 brings it. A tag builds nothing. `version` in `pyproject.toml` is a
 placeholder and stays `0.0.0`. See the
-[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md).
+{{ standard }}.
 {%- elif package -%}
 Unversioned: there are no releases or tags. `version` in `pyproject.toml`
 is a placeholder and stays `0.0.0`. See the
-[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md).
+{{ standard }}.
 {%- elif changelog_releases -%}
 Every push to main that changes the image publishes it as `latest` and
 `sha-<commit>`{% if cloud_run != 'none' %} and deploys it, by digest, to the Cloud Run {{ cloud_run }}{% endif %}.
@@ -112,12 +113,12 @@ version when such a commit landed, or a maintenance patch when dependency
 updates are waiting; a CVE fix releases on the push that brings it. A tag
 builds no image. `version` in `pyproject.toml` is a placeholder and stays
 `0.0.0`. See the
-[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md).
+{{ standard }}.
 {%- else -%}
 Unversioned: there are no releases or tags. Every push to main that changes
 the image publishes it as `latest` and `sha-<commit>`{% if cloud_run != 'none' %} and deploys it to the Cloud Run {{ cloud_run }}{% endif %}.
 `version` in `pyproject.toml` is a placeholder and stays `0.0.0`. See the
-[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md).
+{{ standard }}.
 {%- endif %}
 
 ## Development
