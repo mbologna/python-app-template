@@ -34,6 +34,8 @@ license = "{{ license_expression }}"
 license-files = ["LICENSE", "LICENSES/*"]
 {%- elif license != 'none' %}
 license = "{{ license }}"
+# uv_build puts only the files listed here in the wheel's dist-info.
+license-files = ["LICENSE"]
 {%- endif %}
 authors = [{ name = "{{ author }}" }]
 {%- if kind == 'package' %}

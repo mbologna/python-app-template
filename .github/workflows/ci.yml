@@ -208,6 +208,11 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
           uv run pytest --cov
+          # A licensed project's wheel carries its LICENSE (license-files).
+          if [ -f LICENSE ]; then
+            uv build -q --wheel
+            unzip -l dist/*.whl | grep -q 'dist-info/licenses/LICENSE$'
+          fi
 
       # test_python_floor's python-floor job, run here: the tests on the
       # oldest Python requires-python allows.
