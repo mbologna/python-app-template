@@ -107,7 +107,7 @@ mount a writable `/tmp`{% if writable_dirs.split() %} and {% for d in writable_d
 ## Development
 
 ```sh
-uv run pytest                     # with the coverage gate from pyproject.toml
+uv run pytest --cov               # fails below the coverage gate in pyproject.toml
 uv run ruff check . && uv run ruff format --check .
 uv run pre-commit install         # the same checks before each commit
 {%- if not package %}
@@ -131,7 +131,7 @@ otherwise pick an older one, on which some pre-commit hooks don't install.
 
 The skeleton ({% if not package %}Dockerfile, {% endif %}CI, lint and test configuration) comes from
 [python-app-template](https://github.com/mbologna/python-app-template);
-Renovate proposes its updates as pull requests.
+Renovate proposes its updates as {{ 'pull' if forge == 'github' else 'merge' }} requests.
 
 ## Why not an existing tool
 
