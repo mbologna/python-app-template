@@ -78,7 +78,6 @@ jobs:
 {%- endif %}
       publish: push
 {%- endif %}
-      push_to_dockerhub: false
       # The image must start before anything is {% if releases %}tagged{% else %}pushed{% endif %}: run without network
       # or configuration, this exits 0 only when the code and its
       # dependencies import.

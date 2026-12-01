@@ -55,7 +55,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `notifications` | yes | Adds apprise and `APPRISE_URL` |
 | `sample_code` | yes | Generates the example package and its tests; answer no when adopting the template |
 | `main_module` | yes | The package has a `__main__.py`; coverage leaves that file out |
-| `coverage_fail_under` | 80 | The coverage gate |
+| `coverage_fail_under` | 80 | The coverage gate, `fail_under` in `pyproject.toml`; a decimal such as `99.4` works. Raise it through this answer (see [Updates](#updates)), so `.copier-answers.yml` and `pyproject.toml` agree |
 
 ### The image
 
@@ -88,7 +88,8 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `changed_images_only` | yes | GitLab app, with `extra_images`: container-app's `changed_images_only`. Yes: a release rebuilds only the images whose files changed, and those a fresh rebuild names. No: every release rebuilds every image. See [Several images](#several-images) |
 | `owned_files` | none | Files the project owns; see [Owning a file](#owning-a-file) |
 
-Docker Hub pushes are off in every generated project.
+Docker Hub pushes are off in every generated project: docker-ci pushes to
+GHCR only unless a caller sets `push_to_dockerhub`.
 
 Every question added since v1.1.3 defaults to what v1.1.3 rendered: an
 update that answers none of them brings only the release's fixes.
@@ -288,6 +289,16 @@ To change an answer, pass it to the update:
 ```sh
 uvx copier update --defaults -d runtime_packages=tzdata -d image_uid=65532
 ```
+
+`--vcs-ref=:current:` changes an answer without moving to a newer template
+version, for example to raise the coverage gate after adding tests:
+
+```sh
+uvx copier update --defaults --vcs-ref=:current: -d coverage_fail_under=92
+```
+
+Editing `fail_under` by hand leaves the answer behind, and a later update
+that touches the lines around it can put the old value back.
 
 An answer that replaces lines the project had edited for the same purpose
 conflicts once; resolve it in favour of the template's version, and remove

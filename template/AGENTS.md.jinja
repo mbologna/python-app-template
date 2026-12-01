@@ -58,7 +58,8 @@
 {%- endif %}
 {%- endif %}
 - Coverage may not drop below `fail_under` in `pyproject.toml`; raise it
-  when tests are added.
+  when tests are added, through the template answer so the two stay equal:
+  `uvx copier update --defaults --vcs-ref=:current: -d coverage_fail_under=N`.
 - Dependencies: `uv add <pkg>`; uv.lock is committed and {% if package %}CI installs it
   with{% else %}the image installs
   it with{% endif %} `--locked`. `exclude-newer` keeps releases younger than 7 days out.
