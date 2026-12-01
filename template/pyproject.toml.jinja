@@ -37,7 +37,11 @@ license = "{{ license }}"
 {%- endif %}
 authors = [{ name = "{{ author }}" }]
 {%- if kind == 'package' %}
+{%- if test_python_floor %}
+# The oldest Python the package supports. CI tests on it and on 3.15; ruff's
+{%- else %}
 # The oldest Python the package supports. CI tests on 3.15 only; ruff's
+{%- endif %}
 # target-version below keeps syntax and pyupgrade fixes within this floor.
 requires-python = ">={{ python_floor }}"
 {%- else %}

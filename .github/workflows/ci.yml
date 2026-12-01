@@ -120,11 +120,13 @@ jobs:
             answers: |
               kind: package
               python_floor: "3.10"
+              test_python_floor: true
               changelog_releases: true
               pypi_publish: true
               script_target: ""
               notifications: false
             package: true
+            floor: true
           - name: GitLab, package, changelog releases, Python 3.12 floor
             answers: |
               kind: package
@@ -187,6 +189,10 @@ jobs:
           if [ -n "$exclude" ]; then
             grep -qx "exclude: '$exclude'" .pre-commit-config.yaml
           fi
+          if grep -q '^test_python_floor: true$' .copier-answers.yml; then
+            floor=$(sed -n "s/^python_floor: '\{0,1\}\([0-9.]*\)'\{0,1\}$/\1/p" .copier-answers.yml)
+            grep -q "python_version: \"$floor\"" .github/workflows/ci.yml
+          fi
 
       - name: Lint and test
         working-directory: ${{ env.OUT }}
@@ -196,6 +202,15 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
           uv run pytest --cov
+
+      # test_python_floor's python-floor job, run here: the tests on the
+      # oldest Python requires-python allows.
+      - name: Tests on the floor
+        if: matrix.floor
+        working-directory: ${{ env.OUT }}
+        run: |
+          floor=$(sed -n "s/^python_floor: '\{0,1\}\([0-9.]*\)'\{0,1\}$/\1/p" .copier-answers.yml)
+          UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/floor" uv run --python "$floor" pytest --cov
 
       - name: pre-commit
         working-directory: ${{ env.OUT }}

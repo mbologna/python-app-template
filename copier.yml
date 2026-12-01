@@ -294,6 +294,15 @@ codecov:
   default: false
   when: "{{ forge == 'github' }}"
 
+test_python_floor:
+  type: bool
+  help: >-
+    GitHub: also run python-ci on Python {{ python_floor }}, the oldest the
+    package supports (ruff's target-version catches newer syntax, not newer
+    standard library APIs)
+  default: false
+  when: "{{ kind == 'package' and forge == 'github' and python_floor != '3.15' }}"
+
 smoke_cmd:
   type: str
   help: >-

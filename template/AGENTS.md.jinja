@@ -74,7 +74,10 @@
 {%- endif %}
 {%- if package %}
 - `requires-python` is `>={{ python_floor }}`, and ruff's `target-version` matches it.
-{%- if python_floor != '3.15' %}
+{%- if test_python_floor %}
+  CI tests on Python {{ python_floor }} and 3.15: keep syntax and standard library
+  features newer than {{ python_floor }} out of the code.
+{%- elif python_floor != '3.15' %}
   CI tests on Python 3.15 only: keep syntax and standard library features
   newer than {{ python_floor }} out of the code.
 {%- endif %}
