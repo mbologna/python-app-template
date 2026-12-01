@@ -45,6 +45,18 @@ jobs:
       python_version: "3.15"
       enable_codecov: {{ codecov | lower }}
     secrets: inherit
+{%- if test_python_floor %}
+
+  # The same checks on the oldest Python requires-python allows: ruff's
+  # target-version keeps newer syntax out, but not newer standard library
+  # APIs.
+  python-floor:
+    uses: mbologna/.github/.github/workflows/python-ci.yml@9f87ecddca50363e8e60d1c3f22edc1bfb10e762 # main
+    with:
+      python_version: "{{ python_floor }}"
+      enable_codecov: false
+    secrets: inherit
+{%- endif %}
 {%- if not package %}
 
   docker:
@@ -63,6 +75,11 @@ jobs:
     uses: mbologna/.github/.github/workflows/docker-ci.yml@9f87ecddca50363e8e60d1c3f22edc1bfb10e762 # main
     with:
       image_name: {{ project_name }}
+{%- if image_platforms %}
+      # Only the platforms the image runs on: each is a build of its own, and
+      # a private repository pays for every build minute.
+      platforms: {{ image_platforms | replace(' ', '') }}
+{%- endif %}
 {%- if releases %}
       # Only release tags publish the image (auto-release dispatches
       # their build); pull requests build it without pushing.
@@ -134,7 +151,7 @@ jobs:
 {%- else %} A tag builds nothing.
 {%- endif %}
   auto-release:
-    needs: [python]
+    needs: [python{% if test_python_floor %}, python-floor{% endif %}]
 {%- if pypi_publish %}
     # contents: push the tag and create the Release; actions: start the PyPI
     # publish on it. A tag pushed with GITHUB_TOKEN triggers no `push` run,

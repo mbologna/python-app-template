@@ -84,7 +84,9 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `pypi_publish` | no | GitHub package with `changelog_releases`: each tag is published to PyPI. See [Package mode](#package-mode) |
 | `cloud_run` | `none` | GitHub app with `releases: false`: `service` or `job` deploys each image published from main to Cloud Run (docker-ci's `deploy_type`) |
 | `codecov` | no | GitHub: uploads the coverage report to Codecov |
+| `test_python_floor` | no | GitHub package with a `python_floor` below 3.15: a second `python-ci` job runs the same checks on the floor. See [Package mode](#package-mode) |
 | `smoke_cmd` | GitHub: `<project_name> --help`; GitLab: `auto` | Apps only. GitHub: a shell command docker-ci runs in the image (entry point overridden, no network) that must exit 0. GitLab: container-app's `smoke_cmd`, which is `auto` (import every installed package), `none`, or the arguments to run the image with |
+| `image_platforms` | empty | GitHub app: docker-ci's `platforms`, comma-separated. Empty builds docker-ci's default, `linux/amd64,linux/arm64`; `linux/amd64` alone halves the build minutes of an image that runs only on amd64 hosts, which counts in a private repository |
 | `extra_images` | empty | GitLab app: subdirectories with their own `Dockerfile`. Each builds `$CI_REGISTRY_IMAGE/<subdirectory>` through container-app's `images` input. See [Several images](#several-images) |
 | `changed_images_only` | yes | GitLab app, with `extra_images`: container-app's `changed_images_only`. Yes: a release rebuilds only the images whose files changed, and those a fresh rebuild names. No: every release rebuilds every image. See [Several images](#several-images) |
 | `owned_files` | none | Files the project owns; see [Owning a file](#owning-a-file) |
@@ -133,10 +135,11 @@ uv, ruff, pytest with the coverage gate, pre-commit and Renovate. It drops
 
 | Question | Default | Effect |
 |---|---|---|
-| `python_floor` | `3.15` | The oldest Python the package supports, from 3.10 to 3.15: `requires-python = ">=<floor>"` and ruff's `target-version`. CI still tests on Python 3.15 only |
+| `python_floor` | `3.15` | The oldest Python the package supports, from 3.10 to 3.15: `requires-python = ">=<floor>"` and ruff's `target-version`. CI tests on Python 3.15, and on the floor too with `test_python_floor` |
 | `script_target` | `<package>:main` | The `project_name` console script, as for an app. Empty renders no `[project.scripts]`, for a library |
 | `changelog_releases` | no | Yes: auto-release tags `vX.Y.Z` on Monday's schedule with a GitHub or GitLab Release of the commit subjects; a tag builds nothing. No: no tags and no releases |
 | `pypi_publish` | no | GitHub, with `changelog_releases`: adds `.github/workflows/publish.yml`, which builds each tag with the tag's version and uploads it to PyPI with trusted publishing |
+| `test_python_floor` | no | GitHub, with a floor below 3.15: a `python-floor` job runs `python-ci` on the floor too. ruff's `target-version` keeps newer syntax out, but not newer standard library APIs |
 
 What the CI file holds:
 
@@ -144,7 +147,9 @@ What the CI file holds:
   `auto-release.yml` with `dispatch_tag_build: false`. With `pypi_publish`
   the auto-release job also gets `actions: write` and
   `dispatch_workflow: publish.yml`, so the new tag starts `publish.yml`.
-  There is no `docker-ci` job and no `requirements-uv.txt`.
+  With `test_python_floor`, a `python-floor` job calls `python-ci` on
+  `python_floor`, and auto-release waits for it too. There is no
+  `docker-ci` job and no `requirements-uv.txt`.
 - GitLab: `.gitlab-ci.yml` includes the `base`, `commits` and `python-test`
   components and, with `changelog_releases`, `auto-release`, all at the
   ci-templates version an app uses. The `test` job runs on the

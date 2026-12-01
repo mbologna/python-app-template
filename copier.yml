@@ -294,6 +294,15 @@ codecov:
   default: false
   when: "{{ forge == 'github' }}"
 
+test_python_floor:
+  type: bool
+  help: >-
+    GitHub: also run python-ci on Python {{ python_floor }}, the oldest the
+    package supports (ruff's target-version catches newer syntax, not newer
+    standard library APIs)
+  default: false
+  when: "{{ kind == 'package' and forge == 'github' and python_floor != '3.15' }}"
+
 smoke_cmd:
   type: str
   help: >-
@@ -313,6 +322,20 @@ smoke_cmd:
     {{ project_name }} --help
     {%- endif %}
   when: "{{ kind == 'app' }}"
+
+image_platforms:
+  type: str
+  help: >-
+    GitHub: the platforms docker-ci builds, comma-separated; empty builds
+    docker-ci's default (linux/amd64,linux/arm64). linux/amd64 alone halves
+    the build minutes of an image that only runs on amd64 hosts
+  default: ""
+  when: "{{ forge == 'github' and kind == 'app' }}"
+  validator: >-
+    {% set p = image_platforms.replace(' ', '').split(',') if image_platforms.strip() else [] %}
+    {% if p and ('linux/amd64' not in p or (p | reject('in', ['linux/amd64', 'linux/arm64']) | list)) %}
+    Use linux/amd64, optionally with linux/arm64: docker-ci requires amd64 and builds only these two.
+    {% endif %}
 
 extra_images:
   type: str

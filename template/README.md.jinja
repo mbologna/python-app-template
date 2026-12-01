@@ -139,7 +139,7 @@ entry once the release is a week old.
 {%- if package and python_floor != '3.15' %}
 
 The package supports Python {{ python_floor }} and newer (`requires-python` in
-`pyproject.toml`). CI tests on Python 3.15 only, so keep syntax and
+`pyproject.toml`). {% if test_python_floor %}CI tests on Python {{ python_floor }} and 3.15{% else %}CI tests on Python 3.15 only{% endif %}, so keep syntax and
 standard library features newer than {{ python_floor }} out of the code. Create the
 virtual environment with that Python too (`uv venv --python 3.15`): uv may
 otherwise pick an older one, on which some pre-commit hooks don't install.
