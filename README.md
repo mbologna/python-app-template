@@ -352,9 +352,13 @@ gate, pre-commit and, on GitHub, actionlint. An app also runs hadolint, an
 image build, a smoke test on a read-only root filesystem and checks of the
 image's user, exposed port and the absence of pip, uv and git. A package
 is checked for the files it must not have, and for a `README.md` and
-`AGENTS.md` free of image terms. A second job copies a project from the latest release,
-updates it to the commit under test and checks that the result equals a
-fresh copy. Locally:
+`AGENTS.md` free of image terms. A second job copies five projects (an
+app and a package on each forge, and an app in the changelog mode) from the
+latest release, updates each to the commit under test and checks that the
+result equals a fresh copy. A third runs actionlint on this repository's
+workflows, checks that every question has a row in the tables above, and
+renders three projects with the oldest Copier that `_min_copier_version`
+allows, which must match the pinned Copier's output. Locally:
 
 ```sh
 uvx copier copy --defaults --vcs-ref HEAD -d project_name=demo-app -d description=Demo . /tmp/demo-app
