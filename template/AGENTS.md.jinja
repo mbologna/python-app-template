@@ -65,6 +65,11 @@
   `sha-<commit>`{% if cloud_run != 'none' %} and deploys it to the Cloud Run {{ cloud_run }}{% endif %}.
 {%- endif %}
 {%- endif %}
+{%- if forge == 'gitlab' and mr_tests == 'circleci' %}
+- Merge requests run ruff, the tests and pip-audit on CircleCI
+  (`.circleci/config.yml`), which reports to the merge request as a commit
+  status; `.gitlab-ci.yml`'s `test` job runs them only in a manual pipeline.
+{%- endif %}
 - Coverage may not drop below `fail_under` in `pyproject.toml`; raise it
   when tests are added, through the template answer so the two stay equal:
   `uvx copier update --defaults --vcs-ref=:current: -d coverage_fail_under=N`.

@@ -366,6 +366,19 @@ changed_images_only:
   default: true
   when: "{{ forge == 'gitlab' and kind == 'app' and extra_images.strip() != '' }}"
 
+mr_tests:
+  type: str
+  help: >-
+    GitLab: where merge requests run ruff, the tests and pip-audit.
+    gitlab runs ci-templates' python-test on the namespace's 400
+    shared-runner minutes; circleci runs them on CircleCI's free plan
+    (.circleci/config.yml) and keeps the test job for manual pipelines
+  choices:
+    GitLab (ci-templates' python-test): gitlab
+    CircleCI's free plan (.circleci/config.yml): circleci
+  default: gitlab
+  when: "{{ forge == 'gitlab' }}"
+
 owned_files:
   type: str
   help: >-
