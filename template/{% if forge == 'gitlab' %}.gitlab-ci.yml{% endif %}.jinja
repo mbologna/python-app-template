@@ -6,17 +6,18 @@
 # - a push to main: only a CVE fix (a fix(security) commit) releases;
 # - Monday's schedule (0 6 * * 1, main): auto-release tags vX.Y.Z with a
 #   GitLab Release when a feat, fix, perf, revert or breaking commit landed,
-#   or a maintenance release for dependency updates (needs the
-#   AUTO_RELEASE_TOKEN variable). A tag builds nothing.
+#   or a maintenance release for dependency updates once the last release
+#   is 28 days old (needs the AUTO_RELEASE_TOKEN variable). A tag builds
+#   nothing.
 {%- else %}
 # - no releases: nothing runs on main beyond the merge request's checks.
 {%- endif %}
 include:
-  - component: gitlab.com/mbologna/ci-templates/base@9.0.0
-  - component: gitlab.com/mbologna/ci-templates/commits@9.0.0
-  - component: gitlab.com/mbologna/ci-templates/python-test@9.0.0
+  - component: gitlab.com/mbologna/ci-templates/base@10.0.0
+  - component: gitlab.com/mbologna/ci-templates/commits@10.0.0
+  - component: gitlab.com/mbologna/ci-templates/python-test@10.0.0
 {%- if changelog_releases %}
-  - component: gitlab.com/mbologna/ci-templates/auto-release@9.0.0
+  - component: gitlab.com/mbologna/ci-templates/auto-release@10.0.0
     inputs:
       strategy: conventional
 {%- endif %}
@@ -34,7 +35,8 @@ test:
 # - a push to main: only a CVE fix releases;
 # - Monday's schedule (0 6 * * 1, main): auto-release tags vX.Y.Z when a
 #   feat, fix, perf, revert or breaking commit landed, or a maintenance
-#   release for dependency updates (needs the AUTO_RELEASE_TOKEN variable);
+#   release for dependency updates once the last release is 28 days old
+#   (needs the AUTO_RELEASE_TOKEN variable);
 {%- set subdirs = extra_images.split() %}
 {%- if subdirs %}
 {%- if changed_images_only %}
@@ -52,8 +54,8 @@ test:
 #   report, push X.Y.Z, X.Y and latest, sign.
 {%- endif %}
 include:
-  - component: gitlab.com/mbologna/ci-templates/base@9.0.0
-  - component: gitlab.com/mbologna/ci-templates/container-app@9.0.0
+  - component: gitlab.com/mbologna/ci-templates/base@10.0.0
+  - component: gitlab.com/mbologna/ci-templates/container-app@10.0.0
     inputs:
       strategy: conventional
 {%- if smoke_cmd != 'auto' %}
@@ -88,7 +90,7 @@ include:
           IMAGE_SKIP_PATHS: "src/* Dockerfile pyproject.toml uv.lock requirements-uv.txt{% for o in subdirs if o != d %} {{ o }}/*{% endfor %}"
 {%- endfor %}
 {%- endif %}
-  - component: gitlab.com/mbologna/ci-templates/python-test@9.0.0
+  - component: gitlab.com/mbologna/ci-templates/python-test@10.0.0
 
 test:
   # The Python the image ships: the Dockerfile's final stage, which the
