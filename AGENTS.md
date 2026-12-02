@@ -73,6 +73,11 @@ with any question you add or change.
   tags for renamed or removed inputs and adapt the template.
 - A new question gets a row in the README's question tables and, when it
   changes the image or CI, a matrix entry in `.github/workflows/ci.yml`.
+- Every CI job is a required check in the `main branch` ruleset, by its
+  name (a matrix entry's name included). Adding, renaming or removing a job
+  or matrix entry means updating the ruleset in the same change:
+  `gh api repos/mbologna/python-app-template/rulesets` lists it, and a PUT
+  with the full rule list replaces it.
 
 ## Versioning
 
