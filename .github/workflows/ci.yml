@@ -271,8 +271,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The first two names are required checks in the main branch's
-          # ruleset: renaming them blocks every pull request.
+          # Every job name here is a required check in the main branch's
+          # ruleset: renaming an entry blocks every pull request until the
+          # ruleset names it too.
           - name: github
             answers: ""
           - name: gitlab
