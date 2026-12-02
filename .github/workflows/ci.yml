@@ -107,6 +107,8 @@ jobs:
               build_packages: gcc libc6-dev
               runtime_packages: ca-certificates tzdata
               runtime_env: QT_QPA_PLATFORM=offscreen
+              mr_tests: circleci
+            circleci: true
             run: --help
             user: "1000:1000"
             port: ""
@@ -141,6 +143,8 @@ jobs:
               forge: gitlab
               changelog_releases: true
               python_floor: "3.12"
+              mr_tests: circleci
+            circleci: true
             package: true
     env:
       # Inside the workspace, so the hadolint action's container sees it.
@@ -229,6 +233,28 @@ jobs:
         run: |
           floor=$(sed -n "s/^python_floor: '\{0,1\}\([0-9.]*\)'\{0,1\}$/\1/p" .copier-answers.yml)
           UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/floor" uv run --python "$floor" pytest --cov
+
+      # mr_tests: circleci: run the rendered CircleCI job's commands here (the
+      # image's uv and the synced environment stand in for its install
+      # steps), and check that GitLab's test job is left to manual pipelines.
+      - name: CircleCI's steps
+        if: matrix.circleci
+        working-directory: ${{ env.OUT }}
+        run: |
+          # shellcheck disable=SC2016 # the $ is the literal GitLab variable
+          grep -q 'if: $CI_PIPELINE_SOURCE == "web"' .gitlab-ci.yml
+          uv run --no-project --with pyyaml python - <<'PY' > "$RUNNER_TEMP/circleci.sh"
+          import yaml
+          job = yaml.safe_load(open(".circleci/config.yml"))["jobs"]["test"]
+          env = job.get("environment", {})
+          print("set -eu")
+          print("\n".join(f"export {k}={str(v)!r}" for k, v in env.items() if k != "UV_CACHE_DIR"))
+          for step in job["steps"]:
+              run = step.get("run") if isinstance(step, dict) else None
+              if isinstance(run, dict) and run["name"] in ("ruff", "Tests with the coverage gate", "pip-audit"):
+                  print(run["command"])
+          PY
+          bash "$RUNNER_TEMP/circleci.sh"
 
       - name: pre-commit
         working-directory: ${{ env.OUT }}

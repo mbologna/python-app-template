@@ -11,10 +11,18 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "The rendered .gitlab-ci.yml's test image, the Python the Dockerfile ships: Jinja the gitlabci manager can't parse.",
-      "managerFilePatterns": ["/^template/.*gitlab-ci\\.yml.*\\.jinja$/"],
+      "description": "The rendered .gitlab-ci.yml's test image and the CircleCI config's image, the Python the Dockerfile ships: Jinja the gitlabci and circleci managers can't parse.",
+      "managerFilePatterns": ["/^template/.*gitlab-ci\\.yml.*\\.jinja$/", "/^template/.*\\.circleci.*/config\\.yml\\.jinja$/"],
       "matchStrings": ["image: (?<depName>python):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "pip-audit in the rendered CircleCI config, the version ci-templates' python-test runs.",
+      "managerFilePatterns": ["/^template/.*\\.circleci.*/config\\.yml\\.jinja$/"],
+      "matchStrings": ["PIP_AUDIT_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "depNameTemplate": "pip-audit",
+      "datasourceTemplate": "pypi"
     },
     {
       "customType": "regex",

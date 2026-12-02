@@ -94,6 +94,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `image_platforms` | empty | GitHub app: docker-ci's `platforms`, comma-separated. Empty builds docker-ci's default, `linux/amd64,linux/arm64`; `linux/amd64` alone halves the build minutes of an image that runs only on amd64 hosts, which counts in a private repository |
 | `extra_images` | empty | GitLab app: subdirectories with their own `Dockerfile`. Each builds `$CI_REGISTRY_IMAGE/<subdirectory>` through container-app's `images` input. See [Several images](#several-images) |
 | `changed_images_only` | yes | GitLab app, with `extra_images`: container-app's `changed_images_only`. Yes: a release rebuilds only the images whose files changed, and those a fresh rebuild names. No: every release rebuilds every image. See [Several images](#several-images) |
+| `mr_tests` | `gitlab` | GitLab: where merge requests run ruff, the tests and pip-audit. `gitlab` runs ci-templates' `python-test`; `circleci` renders `.circleci/config.yml` for CircleCI's free plan and keeps the `test` job for manual pipelines. See [Merge-request tests on CircleCI](#merge-request-tests-on-circleci) |
 | `owned_files` | none | Files the project owns; see [Owning a file](#owning-a-file) |
 
 Docker Hub pushes are off in every generated project: docker-ci pushes to
@@ -217,6 +218,31 @@ change.
 
 The default renders no input, so a project that answers nothing gets the
 `.gitlab-ci.yml` it had before the question existed.
+
+## Merge-request tests on CircleCI
+
+GitLab's shared runners give the whole namespace 400 minutes a month.
+`mr_tests: circleci` moves a GitLab project's merge-request tests (ruff,
+the tests with the coverage gate, pip-audit) to CircleCI's free plan:
+
+- `.circleci/config.yml` runs the same checks as ci-templates' `python-test`,
+  on the same image, and CircleCI reports the result to the merge request as
+  a commit status. With the project's "Pipelines must succeed" setting, a
+  failing run blocks the merge.
+- `.gitlab-ci.yml`'s `test` job runs only in a manual pipeline (Run
+  pipeline). The commit check, the build check and releases stay on GitLab.
+
+CircleCI has no API for this, so a project is connected once, in this order:
+
+1. Answer `mr_tests: circleci` and push the branch, without opening a merge
+   request (a plain branch push starts no GitLab pipeline).
+2. In CircleCI: Create Project for the repository, Add Pipeline from
+   `.circleci/config.yml` (pick the branch if CircleCI asks), and Add Trigger
+   with "Only build merge requests".
+3. Open the merge request, while the project has no other open one: once the
+   trigger exists, a branch without the config gets a failing CircleCI run.
+
+The free plan allows 10 projects per organisation.
 
 ## Entry points
 

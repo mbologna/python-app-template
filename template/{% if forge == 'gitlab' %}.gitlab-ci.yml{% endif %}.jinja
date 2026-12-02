@@ -1,7 +1,13 @@
 {% if kind == 'package' -%}
 # Shared pipeline (mbologna/ci-templates), all components at one version:
+{%- if mr_tests == 'circleci' %}
+# - merge requests: the commit check; ruff, the tests with the coverage gate
+#   (fail_under in pyproject.toml) and pip-audit run on CircleCI
+#   (.circleci/config.yml), which reports to the merge request;
+{%- else %}
 # - merge requests: the commit check, ruff and the tests with the coverage
 #   gate (fail_under in pyproject.toml) and pip-audit;
+{%- endif %}
 {%- if changelog_releases %}
 # - a push to main: only a CVE fix (a fix(security) commit) releases;
 # - Monday's schedule (0 6 * * 1, main): auto-release tags vX.Y.Z with a
@@ -26,12 +32,28 @@ test:
   # The Python CI tests on, the newest the package supports (requires-python
   # sets the oldest). uv comes from requirements-uv.txt.
   image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+{%- if mr_tests == 'circleci' %}
+  # Merge requests run these tests on CircleCI's free plan
+  # (.circleci/config.yml, the same image and checks), not on GitLab's 400
+  # shared-runner minutes; a manual pipeline (Run pipeline) still runs them
+  # here.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+{%- endif %}
 {%- else -%}
 # Shared pipeline (mbologna/ci-templates), all components at one version:
+{%- if mr_tests == 'circleci' %}
+# - merge requests: the commit check (container-app includes commits),
+#   hadolint when the Dockerfile changed and a no-push build check with
+#   the image policy check; ruff, the tests with the coverage gate
+#   (fail_under in pyproject.toml) and pip-audit run on CircleCI
+#   (.circleci/config.yml), which reports to the merge request;
+{%- else %}
 # - merge requests: the commit check (container-app includes commits),
 #   hadolint when the Dockerfile changed, ruff and the
 #   tests with the coverage gate (fail_under in pyproject.toml) and
 #   pip-audit, and a no-push build check with the image policy check;
+{%- endif %}
 # - a push to main: only a CVE fix releases;
 # - Monday's schedule (0 6 * * 1, main): auto-release tags vX.Y.Z when a
 #   feat, fix, perf, revert or breaking commit landed, or a maintenance
@@ -99,5 +121,13 @@ test:
   image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 {%- else %}
   image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+{%- endif %}
+{%- if mr_tests == 'circleci' %}
+  # Merge requests run these tests on CircleCI's free plan
+  # (.circleci/config.yml, the same image and checks), not on GitLab's 400
+  # shared-runner minutes; a manual pipeline (Run pipeline) still runs them
+  # here.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
 {%- endif %}
 {%- endif %}
