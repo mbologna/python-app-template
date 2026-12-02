@@ -145,11 +145,19 @@ Releases follow SemVer: [auto-release](https://github.com/mbologna/auto-release)
 tags `vX.Y.Z` from the Conventional Commit types (`feat` minor; `fix`,
 `perf`, `revert` patch; a breaking change major). A weekly CI run (Monday
 06:00 UTC) tags the next version when such a commit landed, or a
+{%- if forge == 'gitlab' %}
+maintenance patch when dependency updates are waiting and the last release
+is 28 days old; a CVE fix releases on the push that brings it. Only a tag
+builds and pushes the image, as `X.Y.Z`, `X.Y` and `latest`, with the
+version in its `org.opencontainers.image.version` label. `version` in
+`pyproject.toml` is a placeholder
+{%- else %}
 maintenance patch when dependency updates are waiting; a CVE fix releases
 on the push that brings it. Only a tag builds and pushes the image, as
 `X.Y.Z`, `X.Y` and `latest`, with the version in its
 `org.opencontainers.image.version` label. `version` in `pyproject.toml` is a
-placeholder and stays `0.0.0`. See the
+placeholder
+{%- endif %} and stays `0.0.0`. See the
 {{ standard }}.
 {%- elif package and pypi_publish -%}
 Releases follow SemVer: [auto-release](https://github.com/mbologna/auto-release)
@@ -170,9 +178,15 @@ of the commit subjects. They follow SemVer:
 Conventional Commit types (`feat` minor; `fix`, `perf`, `revert` patch; a
 breaking change major). A weekly CI run (Monday 06:00 UTC) tags the next
 version when such a commit landed, or a maintenance patch when dependency
+{%- if forge == 'gitlab' %}
+updates are waiting and the last release is 28 days old; a `fix(security)`
+commit releases on the push that brings it. A tag builds nothing. `version`
+in `pyproject.toml` is a placeholder
+{%- else %}
 updates are waiting; a `fix(security)` commit releases on the push that
 brings it. A tag builds nothing. `version` in `pyproject.toml` is a
-placeholder and stays `0.0.0`. See the
+placeholder
+{%- endif %} and stays `0.0.0`. See the
 {{ standard }}.
 {%- elif package -%}
 Unversioned: there are no releases or tags. `version` in `pyproject.toml`
