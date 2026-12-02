@@ -79,6 +79,25 @@ with any question you add or change.
   `gh api repos/mbologna/python-app-template/rulesets` lists it, and a PUT
   with the full rule list replaces it.
 
+## CI minutes
+
+Only public GitHub repositories run CI for free (GitHub's standard
+runners). A private GitHub repository shares a small monthly allowance,
+billed per job in whole minutes, and every GitLab project, public ones
+included, shares the namespace's monthly compute minutes. In those metered
+repositories:
+
+- no manual out-of-band release: releases come from the weekly schedule,
+  and the automatic security release on push stays;
+- one pull or merge request per task, pushed when the work is ready;
+- no duplicate runs: a private GitHub render skips python and docker on
+  the Monday schedule and on a pull request's merge push (unless that push
+  publishes the image), and auto-release still runs;
+- no reruns without a reason.
+
+This repository is public, so its own CI costs nothing; the rules are for
+what it renders.
+
 ## Versioning
 
 Plain SemVer: `vX.Y.Z` tags, each a GitHub Release and the version

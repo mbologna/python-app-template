@@ -1,5 +1,11 @@
 {%- set changelog = changelog_releases and not releases -%}
 {%- set package = kind == 'package' -%}
+{#- A private repository pays for its CI minutes: its Monday schedule only
+    releases, so python and docker skip it, and a pull request's merge push
+    skips them too unless the push publishes the image (publish: push). -#}
+{%- set schedule = releases or changelog -%}
+{%- set skip_merge = package or releases -%}
+{%- set gate = not repo_public and (schedule or skip_merge) -%}
 name: CI
 
 "on":
@@ -39,7 +45,39 @@ permissions:
 jobs:
   # ruff, the tests with the coverage gate (fail_under in pyproject.toml)
   # and pip-audit on the locked runtime dependencies.
-  python:
+  python:{%- if gate %}
+{%- if releases and not package %}
+    # A private repository pays for its CI minutes (mbologna/.github's
+    # README, "CI minutes"): the Monday schedule only releases, and the push
+    # of a pull request's merge skips what the pull request already ran.
+    # The jobs that need this one follow it, and a release's tag build runs
+    # them all again before the image ships.
+{%- elif package and schedule %}
+    # A private repository pays for its CI minutes (mbologna/.github's
+    # README, "CI minutes"): the Monday schedule only releases, and the push
+    # of a pull request's merge skips what the pull request already ran.
+{%- elif package %}
+    # A private repository pays for its CI minutes (mbologna/.github's
+    # README, "CI minutes"): the push of a pull request's merge skips the
+    # checks the pull request already ran.
+{%- else %}
+    # A private repository pays for its CI minutes (mbologna/.github's
+    # README, "CI minutes"): the Monday schedule only tags the changelog, so
+    # it skips these; every push to main still runs them, since it publishes
+    # the image.
+{%- endif %}
+    if: >-
+{%- if schedule and skip_merge %}
+      github.event_name != 'schedule' &&
+      !(github.event_name == 'push' && github.ref_type == 'branch' &&
+      startsWith(github.event.head_commit.message, 'Merge pull request #'))
+{%- elif skip_merge %}
+      !(github.event_name == 'push' && github.ref_type == 'branch' &&
+      startsWith(github.event.head_commit.message, 'Merge pull request #'))
+{%- else %}
+      github.event_name != 'schedule'
+{%- endif %}
+{%- endif %}
     uses: mbologna/.github/.github/workflows/python-ci.yml@9f87ecddca50363e8e60d1c3f22edc1bfb10e762 # main
     with:
       python_version: "3.15"
@@ -51,6 +89,20 @@ jobs:
   # target-version keeps newer syntax out, but not newer standard library
   # APIs.
   python-floor:
+{%- if gate %}
+    # Skipped where python is, for the same reason.
+    if: >-
+{%- if schedule and skip_merge %}
+      github.event_name != 'schedule' &&
+      !(github.event_name == 'push' && github.ref_type == 'branch' &&
+      startsWith(github.event.head_commit.message, 'Merge pull request #'))
+{%- elif skip_merge %}
+      !(github.event_name == 'push' && github.ref_type == 'branch' &&
+      startsWith(github.event.head_commit.message, 'Merge pull request #'))
+{%- else %}
+      github.event_name != 'schedule'
+{%- endif %}
+{%- endif %}
     uses: mbologna/.github/.github/workflows/python-ci.yml@9f87ecddca50363e8e60d1c3f22edc1bfb10e762 # main
     with:
       python_version: "{{ python_floor }}"
@@ -128,7 +180,12 @@ jobs:
   # landed (or a maintenance release for dependency updates), a push to main tags
   # only a CVE fix; it dispatches the tag build that publishes the X.Y.Z image.
   auto-release:
-    needs: [python, docker]
+    needs: [python, docker]{%- if gate %}
+    # Runs when python and docker were skipped (schedule, merge push): a job
+    # whose needs were skipped is otherwise skipped too, and the CVE release
+    # on push would never run.
+    if: {% raw %}${{ !cancelled() && !contains(needs.*.result, 'failure') }}{% endraw %}
+{%- endif %}
     # contents: push the tag and create the Release; actions: dispatch the tag
     # build (a tag pushed with GITHUB_TOKEN triggers no run).
     permissions:
@@ -151,7 +208,12 @@ jobs:
 {%- else %} A tag builds nothing.
 {%- endif %}
   auto-release:
-    needs: [python{% if test_python_floor %}, python-floor{% endif %}]
+    needs: [python{% if test_python_floor %}, python-floor{% endif %}]{%- if gate %}
+    # Runs when the python jobs were skipped (schedule, merge push): a job
+    # whose needs were skipped is otherwise skipped too, and the security
+    # release on push would never run.
+    if: {% raw %}${{ !cancelled() && !contains(needs.*.result, 'failure') }}{% endraw %}
+{%- endif %}
 {%- if pypi_publish %}
     # contents: push the tag and create the Release; actions: start the PyPI
     # publish on it. A tag pushed with GITHUB_TOKEN triggers no `push` run,
@@ -182,7 +244,12 @@ jobs:
   # commit, or a Dockerfile base image update that fixes CVEs). A tag
   # records what main already {% if cloud_run != 'none' %}deployed{% else %}published{% endif %}; it builds nothing.
   auto-release:
-    needs: [python, docker]
+    needs: [python, docker]{%- if gate %}
+    # Runs when python and docker were skipped on the schedule: a job whose
+    # needs were skipped is otherwise skipped too, and the Monday release
+    # would never run.
+    if: {% raw %}${{ !cancelled() && !contains(needs.*.result, 'failure') }}{% endraw %}
+{%- endif %}
     # contents: push the tag and create the Release.
     permissions:
       contents: write
