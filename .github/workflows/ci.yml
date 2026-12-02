@@ -43,6 +43,13 @@ jobs:
             run: --help
             user: "1000:1000"
             port: ""
+          - name: GitHub, private, amd64 only
+            answers: |
+              repo_public: false
+              image_platforms: linux/amd64
+            run: --help
+            user: "1000:1000"
+            port: ""
           - name: GitLab, alpine, several programs, extra image, no licence
             answers: |
               forge: gitlab
