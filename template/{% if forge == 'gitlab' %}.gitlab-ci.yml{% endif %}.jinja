@@ -1,6 +1,10 @@
 {% if kind == 'package' -%}
 # Shared pipeline (mbologna/ci-templates), all components at one version:
-{%- if mr_tests == 'circleci' %}
+{%- if mr_tests == 'circleci-all' %}
+# - merge requests: nothing here. The commit check, ruff, the tests with the
+#   coverage gate (fail_under in pyproject.toml) and pip-audit run on
+#   CircleCI (.circleci/config.yml), which reports to the merge request;
+{%- elif mr_tests == 'circleci' %}
 # - merge requests: the commit check; ruff, the tests with the coverage gate
 #   (fail_under in pyproject.toml) and pip-audit run on CircleCI
 #   (.circleci/config.yml), which reports to the merge request;
@@ -32,7 +36,7 @@ test:
   # The Python CI tests on, the newest the package supports (requires-python
   # sets the oldest). uv comes from requirements-uv.txt.
   image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
-{%- if mr_tests == 'circleci' %}
+{%- if mr_tests != 'gitlab' %}
   # Merge requests run these tests on CircleCI's free plan
   # (.circleci/config.yml, the same image and checks), not on GitLab's 400
   # shared-runner minutes; a manual pipeline (Run pipeline) still runs them
@@ -40,9 +44,22 @@ test:
   rules:
     - if: $CI_PIPELINE_SOURCE == "web"
 {%- endif %}
+{%- if mr_tests == 'circleci-all' %}
+
+# CircleCI runs the commit check (.circleci/config.yml).
+commits:
+  rules:
+    - when: never
+{%- endif %}
 {%- else -%}
 # Shared pipeline (mbologna/ci-templates), all components at one version:
-{%- if mr_tests == 'circleci' %}
+{%- if mr_tests == 'circleci-all' %}
+# - merge requests: nothing here. The commit check, hadolint when the
+#   Dockerfile changed, the no-push build check with the image policy
+#   check, ruff, the tests with the coverage gate (fail_under in
+#   pyproject.toml) and pip-audit run on CircleCI (.circleci/config.yml),
+#   which reports to the merge request;
+{%- elif mr_tests == 'circleci' %}
 # - merge requests: the commit check (container-app includes commits),
 #   hadolint when the Dockerfile changed and a no-push build check with
 #   the image policy check; ruff, the tests with the coverage gate
@@ -122,12 +139,29 @@ test:
 {%- else %}
   image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
 {%- endif %}
-{%- if mr_tests == 'circleci' %}
+{%- if mr_tests != 'gitlab' %}
   # Merge requests run these tests on CircleCI's free plan
   # (.circleci/config.yml, the same image and checks), not on GitLab's 400
   # shared-runner minutes; a manual pipeline (Run pipeline) still runs them
   # here.
   rules:
     - if: $CI_PIPELINE_SOURCE == "web"
+{%- endif %}
+{%- if mr_tests == 'circleci-all' %}
+
+# CircleCI runs the commit check, hadolint and the build check
+# (.circleci/config.yml), so a merge request starts no GitLab pipeline.
+# Answer mr_tests: circleci to bring them back here.
+commits:
+  rules:
+    - when: never
+
+hadolint:
+  rules:
+    - when: never
+
+{% if extra_images.split() %}build-image-matrix-check{% else %}build-image-check{% endif %}:
+  rules:
+    - when: never
 {%- endif %}
 {%- endif %}
