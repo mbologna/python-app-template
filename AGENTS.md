@@ -57,6 +57,10 @@ with any question you add or change.
   `renovate.json`. Dependency floors (`>=` in `pyproject.toml.jinja`) get
   none and are never bumped: projects list their own dependencies on the
   lines after the template's, and `uv.lock` carries the installed version.
+  The rendered workflows' `mbologna/.github` pins are the exception:
+  Renovate leaves them alone here, because each project's Renovate moves
+  them and a template release moving them too conflicts. A change that
+  needs a newer `.github` (a new input) moves them by hand.
 - Don't change lines that projects routinely edit next to: the dependency
   lists, `fail_under`, the end of `.gitignore` and `.dockerignore`.
   Renovate's copier manager commits a conflict as inline markers, and in a
