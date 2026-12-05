@@ -8,6 +8,14 @@
   "github-actions": {
     "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/", "/^template/.+/workflows/[^/]+\\.ya?ml(\\.jinja)?$/"]
   },
+  "packageRules": [
+    {
+      "description": "The mbologna/.github pins in the rendered workflows belong to the projects: each project's Renovate moves them to .github's latest commit, so a template release that moved them too conflicted in every project whose pin had moved since (trakt-toggl-sync#35 and book-serial#34 on v2.2.1, the third release in a row). Left alone here, copier never touches those lines. A template change that needs a newer .github (a new input) moves the pins by hand; this repository's own workflows keep their updates.",
+      "matchFileNames": ["template/**"],
+      "matchDepNames": ["mbologna/.github"],
+      "enabled": false
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",
