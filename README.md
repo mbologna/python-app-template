@@ -38,6 +38,18 @@ Copier asks the questions below; every one has a default. The template
 runs no tasks, so it needs no `--trust`, and `uv lock` creates the lock
 file.
 
+On GitHub, then move the new project's `mbologna/.github` pins to that
+repository's latest commit:
+
+```sh
+sha=$(git ls-remote https://github.com/mbologna/.github refs/heads/main | cut -f1)
+perl -pi -e "s{(mbologna/\.github/\.github/workflows/\S+?@)[0-9a-f]{40}}{\${1}$sha}" .github/workflows/*.yml
+```
+
+The template never moves those pins (each project's Renovate does), so
+they can be older than an input the workflows already use: without this
+step, the first CI run can fail until Renovate's first pin update.
+
 ## Questions
 
 Answers are recorded in `.copier-answers.yml`. Lists are written as words
@@ -467,4 +479,11 @@ a release that changes `README.md.jinja` or `AGENTS.md.jinja`, run
 `scripts/check-project-docs.py` on the generated projects and port the
 change to the ones it reports: those files never update by themselves.
 Renovate keeps the pins under `template/` current: `renovate.json` points
-its managers at the `.jinja` files.
+its managers at the `.jinja` files. The exception is the rendered
+workflows' `mbologna/.github` pins, which never move: each project's
+Renovate moves its own to `.github`'s latest commit within hours, and a
+release that moved them too would conflict with every project whose pin
+had moved since. Even a template change that uses a new `.github` input
+leaves them: by the time the release arrives, every project's own pin is
+newer. A new project starts from them, hence the step in
+[New project](#new-project).

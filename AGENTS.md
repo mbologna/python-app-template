@@ -59,8 +59,14 @@ with any question you add or change.
   lines after the template's, and `uv.lock` carries the installed version.
   The rendered workflows' `mbologna/.github` pins are the exception:
   Renovate leaves them alone here, because each project's Renovate moves
-  them and a template release moving them too conflicts. A change that
-  needs a newer `.github` (a new input) moves them by hand.
+  them and a template release moving them too conflicts. Don't move them
+  by hand either, not even for a change that uses a new `.github` input:
+  the projects' own pins follow `.github`'s main within hours, so they
+  are newer by the time the release arrives. A new project starts from
+  them, so the README's New project step moves its pins. That step is
+  not a copier task: copier refuses a template with any `_tasks` unless
+  run with `--trust`, even a task limited to copy, and Renovate's
+  `copier update` runs without it, so every project's update would fail.
 - Don't change lines that projects routinely edit next to: the dependency
   lists, `fail_under`, the end of `.gitignore` and `.dockerignore`.
   Renovate's copier manager commits a conflict as inline markers, and in a
