@@ -372,10 +372,14 @@ mr_tests:
     GitLab: where merge requests run ruff, the tests and pip-audit.
     gitlab runs ci-templates' python-test on the namespace's 400
     shared-runner minutes; circleci runs them on CircleCI's free plan
-    (.circleci/config.yml) and keeps the test job for manual pipelines
+    (.circleci/config.yml) and keeps the test job for manual pipelines;
+    circleci-all moves every merge-request check there (the commit check,
+    and for an app hadolint and the build check too), so a merge request
+    uses no GitLab minutes
   choices:
     GitLab (ci-templates' python-test): gitlab
     CircleCI's free plan (.circleci/config.yml): circleci
+    Every merge-request check on CircleCI: circleci-all
   default: gitlab
   when: "{{ forge == 'gitlab' }}"
 

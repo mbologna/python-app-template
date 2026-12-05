@@ -1,0 +1,446 @@
+{% if mr_tests == 'circleci-all' -%}
+# Every merge-request check on CircleCI's free plan (30,000 credits a month,
+# about 6,000 small Docker minutes), not on GitLab's 400 shared-runner
+# minutes for the whole namespace. The same work as ci-templates' jobs,
+# which .gitlab-ci.yml turns off for merge requests:
+# - test: python-test's ruff, the tests with the coverage gate (fail_under
+#   in pyproject.toml) and pip-audit on the locked runtime dependencies;
+# - changes, then commits: the commit check (commitlint-range) and the
+#   merge-conflict marker check, as the commits component;
+{%- if kind != 'package' %}
+# - hadolint, when the Dockerfile changed;
+# - build-check: kaniko builds the image without pushing and the image
+#   policy check reads it, when a build input changed (check_paths) and not
+#   only skip_paths files, as kaniko-build's check job.
+{%- endif %}
+# CircleCI reports the workflow to the merge request as a commit status.
+# Releases stay on GitLab.
+{%- else -%}
+# Merge-request tests on CircleCI's free plan (30,000 credits a month, about
+# 6,000 small Docker minutes), not on GitLab's 400 shared-runner minutes for
+# the whole namespace. The same work as ci-templates' python-test job,
+# which .gitlab-ci.yml limits to manual pipelines:
+# ruff, the tests with the coverage gate (fail_under in pyproject.toml) and
+# pip-audit on the locked runtime dependencies. CircleCI reports the result
+# to the merge request as a commit status. The commit check, the build check
+# and releases stay on GitLab.
+{%- endif %}
+version: 2.1
+
+jobs:
+  test:
+    docker:
+{%- if kind == 'package' %}
+      # The Python CI tests on, the newest the package supports
+      # (requires-python sets the oldest), as .gitlab-ci.yml's test image.
+      - image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+{%- else %}
+      # The Python the image ships, as .gitlab-ci.yml's test image was: the
+      # Dockerfile's final stage, which the same Renovate update moves.
+{%- if base_variant == "alpine" %}
+      - image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+{%- else %}
+      - image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+{%- endif %}
+{%- endif %}
+    resource_class: small
+    environment:
+      UV_PYTHON_DOWNLOADS: never
+      UV_CACHE_DIR: /root/.cache/uv
+      PIP_AUDIT_VERSION: "2.10.1"
+    steps:
+{%- if kind != 'package' and base_variant == "alpine" %}
+      # checkout needs git and ssh, which the alpine image lacks
+      - run:
+          name: Install git
+          command: |
+            apk add --no-cache git openssh-client ca-certificates > /dev/null
+{%- else %}
+      # checkout needs git and ssh, which the slim image lacks
+      - run:
+          name: Install git
+          command: |
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends git openssh-client ca-certificates > /dev/null
+{%- endif %}
+      - checkout
+      - restore_cache:
+          keys:
+            - uv-v1-{% raw %}{{ checksum "uv.lock" }}{% endraw %}
+      - run:
+          name: Install uv and the locked dependencies
+          command: |
+            pip install --no-cache-dir --root-user-action=ignore --require-hashes -r requirements-uv.txt
+            uv sync --locked
+      - run:
+          name: ruff
+          command: |
+            uv run ruff check .
+            uv run ruff format --check .
+      - run:
+          name: Tests with the coverage gate
+          command: |
+            # fail_under from pyproject.toml, as ci-templates' python-test reads it
+            fail_under=$(uv run --no-sync python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb")).get("tool", {}).get("coverage", {}).get("report", {}).get("fail_under", ""))')
+            if [ -n "$fail_under" ]; then
+              export PYTEST_ADDOPTS="--cov --cov-report=term-missing --cov-fail-under=$fail_under"
+              echo "Coverage gate: pytest fails under $fail_under% (fail_under in pyproject.toml)."
+            fi
+            uv run pytest
+      - run:
+          name: pip-audit
+          command: |
+            uv export --frozen --no-dev --no-emit-project --no-hashes --format requirements-txt > /tmp/runtime-requirements.txt
+            uvx "pip-audit==$PIP_AUDIT_VERSION" -r /tmp/runtime-requirements.txt --no-deps --disable-pip
+      - run: uv cache prune --ci
+      - save_cache:
+          key: uv-v1-{% raw %}{{ checksum "uv.lock" }}{% endraw %}
+          paths:
+            - /root/.cache/uv
+{%- if mr_tests == 'circleci-all' %}
+
+  # The files this branch changes against the default branch, for the
+  # checks below (empty on the default branch itself: they then check
+  # nothing). The test job's image, with git and ssh for checkout.
+  changes:
+    docker:
+{%- if kind == 'package' %}
+      - image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+{%- elif base_variant == "alpine" %}
+      - image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+{%- else %}
+      - image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+{%- endif %}
+    resource_class: small
+    steps:
+      - run:
+          name: Install git
+          command: |
+{%- if kind != 'package' and base_variant == "alpine" %}
+            apk add --no-cache git openssh-client ca-certificates > /dev/null
+{%- else %}
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends git openssh-client ca-certificates > /dev/null
+{%- endif %}
+      - checkout
+      - run:
+          name: Changed files
+          command: |
+            default=$(git symbolic-ref --short refs/remotes/origin/HEAD 2> /dev/null || echo origin/main)
+            git fetch -q origin "${default#origin/}"
+            base=$(git merge-base FETCH_HEAD HEAD)
+            echo "$base" > base-sha.txt
+            git diff --name-only "$base" HEAD | tee changed-files.txt
+      - persist_to_workspace:
+          root: .
+          paths:
+            - .
+
+  # The commits component's checks: every commit since the default branch
+  # follows the commit rules, and no merge-conflict marker is left.
+  commits:
+    docker:
+      - image: ghcr.io/mbologna/commitlint-config:0.4.1@sha256:fdcefa9309e6c644b7666c82be496aee02368d3245aba32f702d77edc642d72f
+    resource_class: small
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Commit messages
+          command: |
+            base=$(cat base-sha.txt)
+            if [ "$base" = "$(git rev-parse HEAD)" ]; then
+              echo "No commits since the default branch."
+              exit 0
+            fi
+            commitlint-range "$base" HEAD
+      - run:
+          name: Merge conflict markers
+          command: |
+            # <{7} rather than seven literal ones: CircleCI reads two as a parameter.
+            if git grep -nE '^(<{7}|>{7})( |$)'; then
+              echo "Merge conflict markers found (above): resolve them." >&2
+              exit 1
+            fi
+{%- if kind != 'package' %}
+
+  # hadolint's component: the Dockerfile, when this branch changed it.
+  hadolint:
+    docker:
+      - image: hadolint/hadolint:v2.15.1-alpine@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552
+    resource_class: small
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: hadolint
+          command: |
+            if ! grep -qx Dockerfile changed-files.txt; then
+              echo "The Dockerfile didn't change."
+              exit 0
+            fi
+            printf 'override:\n  error:\n    - DL3006\n    - DL3007\n' > .hadolint.yaml
+            hadolint --config .hadolint.yaml --failure-threshold error Dockerfile
+
+  # kaniko-build's check job: when a build input changed (check_paths) and
+  # not only skip_paths files, kaniko builds the image without pushing, with
+  # the release's flags, and the image policy check reads it. kaniko replaces
+  # the container's filesystem with the image's while it builds and leaves
+  # /kaniko alone, so the checkout lives there.
+  build-check:
+    parameters:
+      dockerfile:
+        type: string
+        default: Dockerfile
+      skip_paths:
+        description: Patterns added to the shared skip list (IMAGE_SKIP_PATHS)
+        type: string
+        default: ""
+    docker:
+      - image: ghcr.io/osscontainertools/kaniko:v1.29.2-debug@sha256:b3cadc638a5b0a7e8ae7b3b76704821b2b5f191163222da401283541c8fa2d41
+        # The image's entrypoint is the executor; the steps need the container
+        # kept up instead.
+        entrypoint: ["/busybox/tail", "-f", "/dev/null"]
+    shell: /busybox/sh -eo pipefail
+    working_directory: /kaniko/project
+    resource_class: medium
+    environment:
+      KANIKO_DOCKERFILE: << parameters.dockerfile >>
+      IMAGE_SKIP_PATHS: << parameters.skip_paths >>
+      IMAGE_POLICY_DOCS: https://gitlab.com/mbologna/ci-templates#image-policy-check
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Build check
+          command: |
+            # kaniko-build's default check_paths (GitLab rules:changes globs,
+            # as case patterns: * also matches /) and skip_paths.
+            check="Dockerfile* */Dockerfile* *.Dockerfile .dockerignore */.dockerignore uv.lock */uv.lock requirements*.txt */requirements*.txt package.json */package.json package-lock.json */package-lock.json go.mod */go.mod go.sum */go.sum composer.json */composer.json composer.lock */composer.lock *.sh rootfs/*"
+            skip=".github/* docs/* tests/* *.md renovate.json .pre-commit-config.yaml .gitignore LICENSE .gitlab-ci.yml .copier-answers.yml .circleci/* $IMAGE_SKIP_PATHS"
+            set -f
+            input= build=
+            while IFS= read -r file; do
+              for pattern in $check; do
+                case "$file" in $pattern) input=1; break ;; esac
+              done
+              skipped=
+              for pattern in $skip; do
+                case "$file" in $pattern) skipped=1; break ;; esac
+              done
+              [ -n "$skipped" ] || [ -n "$build" ] || build=$file
+            done < changed-files.txt
+            set +f
+            if [ -z "$input" ]; then
+              echo "Build check skipped: no build input changed (check_paths)."
+              exit 0
+            fi
+            if [ -z "$build" ]; then
+              echo "Build check skipped: every changed file matches skip_paths."
+              exit 0
+            fi
+            echo "Build check: $build changed."
+{% raw %}
+            image_policy() (
+              PATH=/busybox:$PATH
+              IMAGE_POLICY_LAYOUT=$1
+              # Image policy: checks the built image, without running it, against the
+              # container image standard: no package manager, compiler or git on the
+              # binary paths, and a non-root user. POSIX sh with tar, gzip, awk, sed, od
+              # and sort, so the same code runs on a GitHub runner and in kaniko's
+              # busybox, and in mbologna/.github's docker-ci and ci-templates' kaniko-build.
+              #   IMAGE_POLICY_LAYOUT         the image, as an OCI image layout directory
+              #   IMAGE_POLICY_ALLOWED_TOOLS  tools the image may keep (space or comma list)
+              #   IMAGE_POLICY_ALLOW_ROOT     non-empty: the reason the image runs as root
+              #   IMAGE_POLICY_DOCS           where the standard is written down
+              set -eu
+              layout=$IMAGE_POLICY_LAYOUT
+              allowed=$(printf '%s' "${IMAGE_POLICY_ALLOWED_TOOLS:-}" | tr ',' ' ')
+              allow_root=${IMAGE_POLICY_ALLOW_ROOT:-}
+
+              # Flattens JSON into one "path=value" line per scalar (0.Layers.2=...,
+              # config.User=...).
+              json_flat() {
+                awk '
+                  { s = s $0 "\n" }
+                  END {
+                    n = length(s); d = 0
+                    for (i = 1; i <= n; i++) {
+                      c = substr(s, i, 1)
+                      if (c == "\"") {
+                        v = ""
+                        for (i++; i <= n; i++) {
+                          c = substr(s, i, 1)
+                          if (c == "\\") { i++; v = v substr(s, i, 1); continue }
+                          if (c == "\"") break
+                          v = v c
+                        }
+                        j = i + 1
+                        while (substr(s, j, 1) ~ /[ \t\r\n]/) j++
+                        if (d > 0 && t[d] == "o" && substr(s, j, 1) == ":") { k[d] = v; i = j }
+                        else emit(v)
+                      } else if (c == "{") { d++; t[d] = "o"; k[d] = "" }
+                      else if (c == "[") { d++; t[d] = "a"; x[d] = 0 }
+                      else if (c == "}" || c == "]") d--
+                      else if (c == ",") { if (t[d] == "a") x[d]++ }
+                      else if (c !~ /[ \t\r\n:]/) {
+                        v = c
+                        while (substr(s, i + 1, 1) !~ /[],} \t\r\n]/ && i < n) { i++; v = v substr(s, i, 1) }
+                        emit(v)
+                      }
+                    }
+                  }
+                  function emit(v,   p, m) {
+                    p = ""
+                    for (m = 1; m <= d; m++) p = p (m > 1 ? "." : "") (t[m] == "o" ? k[m] : x[m])
+                    print p "=" v
+                  }'
+              }
+
+              blob() { printf '%s/blobs/%s' "$layout" "$(printf '%s' "$1" | tr ':' '/')"; }
+
+              # index.json names the image manifest, possibly through an index.
+              manifest=$(json_flat < "$layout/index.json")
+              depth=0
+              while :; do
+                digest=$(printf '%s\n' "$manifest" | sed -n 's/^manifests\.0\.digest=//p')
+                [ -n "$digest" ] || break
+                depth=$((depth + 1))
+                if [ "$depth" -gt 3 ]; then echo "image-policy: no image manifest in $layout" >&2; exit 1; fi
+                manifest=$(json_flat < "$(blob "$digest")")
+              done
+              config=$(printf '%s\n' "$manifest" | sed -n 's/^config\.digest=//p')
+              layers=$(printf '%s\n' "$manifest" | sed -n 's/^layers\.[0-9]*\.digest=//p')
+              if [ -z "$config" ]; then echo "image-policy: no image config in $layout" >&2; exit 1; fi
+              user=$(json_flat < "$(blob "$config")" | sed -n 's/^config\.User=//p')
+
+              # Every layer's file list, in order, an empty line before each layer.
+              list_layers() {
+                for layer in $layers; do
+                  echo
+                  file=$(blob "$layer")
+                  magic=$(head -c 4 "$file" | od -An -tx1 | tr -d ' \n')
+                  case "$magic" in
+                    1f8b*) gzip -dc "$file" | tar -tf - ;;
+                    28b52ffd)
+                      echo "image-policy: layer $layer is zstd-compressed, which this check can't read" >&2
+                      return 1
+                      ;;
+                    *) tar -tf "$file" ;;
+                  esac
+                done
+              }
+
+              # The tools left in the final filesystem: a whiteout (.wh.<name>) or an
+              # opaque directory (.wh..wh..opq) in a later layer removes what lower layers
+              # put there.
+              found=$(list_layers | awk -v allowed="$allowed" '
+                function flush(p) { for (p in add) have[p] = 1; split("", add) }
+                function drop(prefix, exact,   p) {
+                  for (p in have) if (p == exact || index(p, prefix) == 1) delete have[p]
+                }
+                BEGIN { split(allowed, a, " "); for (i in a) ok[a[i]] = 1 }
+                $0 == "" { flush(); next }
+                {
+                  p = $0
+                  sub(/^\.\//, "", p); sub(/^\//, "", p); sub(/\/$/, "", p)
+                  base = p; dir = ""
+                  if (match(p, /.*\//)) { dir = substr(p, 1, RLENGTH - 1); base = substr(p, RLENGTH + 1) }
+                  if (base == ".wh..wh..opq") { drop(dir "/", "\001"); next }
+                  if (substr(base, 1, 4) == ".wh.") {
+                    target = (dir == "" ? "" : dir "/") substr(base, 5)
+                    drop(target "/", target); next
+                  }
+                  if (dir !~ /^(bin|sbin|usr\/bin|usr\/sbin|usr\/local\/bin|usr\/local\/sbin|opt\/venv\/bin)$/ && dir !~ /(^|\/)\.?venv\/bin$/) next
+                  if (base ~ /^(pip|pip3|pip3\..+|uv|uvx|npm|npx|corepack|yarn|pnpm|composer|gcc|cc|g[+][+]|c[+][+]|clang|make|git)$/) add[p] = 1
+                }
+                END {
+                  flush()
+                  for (p in have) {
+                    base = p; sub(/.*\//, "", base)
+                    print (base in ok ? "allowed" : "found") " /" p " " base
+                  }
+                }' | sort)
+
+              status=0
+              echo "Image policy (${IMAGE_POLICY_DOCS:-the container image standard}):"
+              if [ -n "$found" ]; then
+                printf '%s\n' "$found" | while read -r kind path tool; do
+                  if [ "$kind" = allowed ]; then
+                    echo "  allowed  $path ($tool is in allowed_tools)"
+                  else
+                    echo "  FAIL     $path: $tool doesn't belong in a runtime image"
+                  fi
+                done
+              fi
+              bad=$(printf '%s\n' "$found" | awk '$1 == "found" { print $3 }' | sort -u | tr '\n' ' ')
+              if [ -n "$bad" ]; then
+                status=1
+                echo "  Remove these from the final stage (build them in an earlier stage), or,"
+                echo "  when the application runs them, declare them with the allowed_tools input:"
+                echo "    allowed_tools: \"${allowed:+$allowed }${bad% }\""
+                echo "  and say why in the Dockerfile or README."
+              elif [ -z "$found" ]; then
+                echo "  ok       no package manager, compiler or git on the binary paths"
+              fi
+
+              uid=${user%%:*}
+              shown=${user:-unset}
+              case "$uid" in
+                "" | root | 0)
+                  if [ -n "$allow_root" ]; then
+                    echo "  allowed  user '${shown}' runs as root: ${allow_root}"
+                  else
+                    status=1
+                    echo "  FAIL     user '${shown}' (the image config's User) runs as root."
+                    echo "  Add USER with a fixed numeric UID to the final stage, or, when the image"
+                    echo "  must start as root, set the allow_root input to the reason."
+                  fi
+                  ;;
+                *) echo "  ok       user '${user}'" ;;
+              esac
+              if [ "$status" != 0 ] && [ "${GITHUB_ACTIONS:-}" = true ]; then
+                echo "::error title=Image policy::The image breaks the container image standard; see this step's log for what and how to declare an exception."
+              fi
+              exit "$status"
+            )
+{% endraw %}
+            /kaniko/executor \
+              --context "$PWD" \
+              --dockerfile "$KANIKO_DOCKERFILE" \
+              --snapshot-mode=redo \
+              --use-new-run \
+              --reproducible \
+              --label "org.opencontainers.image.revision=$CIRCLE_SHA1" \
+              --no-push --oci-layout-path /kaniko/image-oci
+            image_policy /kaniko/image-oci
+{%- endif %}
+{%- endif %}
+
+workflows:
+  merge-request:
+    jobs:
+      - test
+{%- if mr_tests == 'circleci-all' %}
+      - changes
+      - commits:
+          requires: [changes]
+{%- if kind != 'package' %}
+      - hadolint:
+          requires: [changes]
+{%- set subdirs = extra_images.split() %}
+      - build-check:
+          name: build-check
+          requires: [changes]
+{%- if subdirs %}
+          skip_paths: "{% for d in subdirs %}{{ d }}/*{{ ' ' if not loop.last else '' }}{% endfor %}"
+{%- endif %}
+{%- for d in subdirs %}
+      - build-check:
+          name: build-check-{{ d }}
+          requires: [changes]
+          dockerfile: {{ d }}/Dockerfile
+          skip_paths: "src/* Dockerfile pyproject.toml uv.lock requirements-uv.txt{% for o in subdirs if o != d %} {{ o }}/*{% endfor %}"
+{%- endfor %}
+{%- endif %}
+{%- endif %}

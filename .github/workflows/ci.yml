@@ -118,6 +118,8 @@ jobs:
               extra_images: worker fetcher
               changed_images_only: false
               smoke_cmd: none
+              mr_tests: circleci-all
+            circleci: true
             run: --help
             user: "1000:1000"
             port: ""
@@ -243,6 +245,21 @@ jobs:
         run: |
           # shellcheck disable=SC2016 # the $ is the literal GitLab variable
           grep -q 'if: $CI_PIPELINE_SOURCE == "web"' .gitlab-ci.yml
+          # circleci-all: GitLab's merge-request jobs are off and CircleCI
+          # has each of them.
+          if grep -q '^mr_tests: circleci-all' .copier-answers.yml; then
+            uv run --no-project --with pyyaml python - <<'PY'
+          import yaml
+          gl = yaml.safe_load(open(".gitlab-ci.yml"))
+          cc = yaml.safe_load(open(".circleci/config.yml"))
+          off = [k for k, v in gl.items() if isinstance(v, dict) and v.get("rules") == [{"when": "never"}]]
+          want = {"commits", "hadolint", "build-image-matrix-check"} if "extra_images" in open(".copier-answers.yml").read() else {"commits"}
+          assert want <= set(off), f"GitLab merge-request jobs still on: {want - set(off)}"
+          jobs = [j if isinstance(j, str) else next(iter(j)) for j in cc["workflows"]["merge-request"]["jobs"]]
+          assert {"changes", "commits"} <= set(jobs), jobs
+          print("circleci-all: GitLab jobs off:", sorted(off), "CircleCI jobs:", jobs)
+          PY
+          fi
           uv run --no-project --with pyyaml python - <<'PY' > "$RUNNER_TEMP/circleci.sh"
           import yaml
           job = yaml.safe_load(open(".circleci/config.yml"))["jobs"]["test"]

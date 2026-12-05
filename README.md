@@ -94,7 +94,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `image_platforms` | empty | GitHub app: docker-ci's `platforms`, comma-separated. Empty builds docker-ci's default, `linux/amd64,linux/arm64`; `linux/amd64` alone halves the build minutes of an image that runs only on amd64 hosts, which counts in a private repository |
 | `extra_images` | empty | GitLab app: subdirectories with their own `Dockerfile`. Each builds `$CI_REGISTRY_IMAGE/<subdirectory>` through container-app's `images` input. See [Several images](#several-images) |
 | `changed_images_only` | yes | GitLab app, with `extra_images`: container-app's `changed_images_only`. Yes: a release rebuilds only the images whose files changed, and those a fresh rebuild names. No: every release rebuilds every image. See [Several images](#several-images) |
-| `mr_tests` | `gitlab` | GitLab: where merge requests run ruff, the tests and pip-audit. `gitlab` runs ci-templates' `python-test`; `circleci` renders `.circleci/config.yml` for CircleCI's free plan and keeps the `test` job for manual pipelines. See [Merge-request tests on CircleCI](#merge-request-tests-on-circleci) |
+| `mr_tests` | `gitlab` | GitLab: where merge requests run ruff, the tests and pip-audit. `gitlab` runs ci-templates' `python-test`; `circleci` renders `.circleci/config.yml` for CircleCI's free plan and keeps the `test` job for manual pipelines; `circleci-all` moves every merge-request check there (the commit check, and for an app hadolint and the build check), so a merge request starts no GitLab pipeline. See [Merge-request tests on CircleCI](#merge-request-tests-on-circleci) |
 | `owned_files` | none | Files the project owns; see [Owning a file](#owning-a-file) |
 
 Docker Hub pushes are off in every generated project: docker-ci pushes to
@@ -231,6 +231,24 @@ the tests with the coverage gate, pip-audit) to CircleCI's free plan:
   failing run blocks the merge.
 - `.gitlab-ci.yml`'s `test` job runs only in a manual pipeline (Run
   pipeline). The commit check, the build check and releases stay on GitLab.
+
+`mr_tests: circleci-all` also moves the rest of the merge-request checks,
+so a merge request uses no GitLab minutes at all:
+
+- `.circleci/config.yml` adds a `changes` job (the files changed since the
+  default branch) and, after it, `commits` (commitlint-range and the
+  merge-conflict marker check, as the commits component). An app also gets
+  `hadolint` when the `Dockerfile` changed and `build-check`, one per image:
+  kaniko builds the image without pushing, with the release's flags, and
+  the image policy check reads it, when a build input changed (kaniko-build's
+  default `check_paths`) and not only `skip_paths` files. The image policy
+  check is the same code as kaniko-build's; keep them in step.
+- `.gitlab-ci.yml` turns those jobs off (`when: never`). With no job left, a
+  merge request starts no GitLab pipeline; CircleCI's commit status becomes
+  the merge request's (external) pipeline, which "Pipelines must succeed"
+  and Renovate's automerge wait for. Releases (the tag builds, auto-release)
+  stay on GitLab.
+- Switching back is answering `circleci` (or `gitlab`) again.
 
 CircleCI has no API for this, so a project is connected once, in this order:
 
