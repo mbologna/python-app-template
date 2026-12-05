@@ -153,9 +153,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.9"
+          version: "0.13.10"
           python-version: "3.15"
 
       - name: Render
@@ -323,9 +323,9 @@ jobs:
           fetch-depth: 0
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.9"
+          version: "0.13.10"
 
       # A project that changed nothing must come out of `copier update` the
       # same as a fresh copy: no conflict, no leftover, and no --trust.
@@ -359,9 +359,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.9"
+          version: "0.13.10"
 
       # The same runner-label config as the render job's actionlint step.
       - name: actionlint
@@ -414,7 +414,7 @@ jobs:
     needs: [render, update, lint]
     permissions:
       contents: write
-    uses: mbologna/.github/.github/workflows/auto-release.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+    uses: mbologna/.github/.github/workflows/auto-release.yml@12290f80688721504108e80f635adcd1b1f8659f # main
     with:
       strategy: conventional
       # Nothing builds on a tag: the tag itself is the release.
