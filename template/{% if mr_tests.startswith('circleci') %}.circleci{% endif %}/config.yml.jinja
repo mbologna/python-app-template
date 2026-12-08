@@ -627,6 +627,11 @@ jobs:
 workflows:
 {%- if forge == 'github' %}
   pull-request:
+    # The trigger also starts a pipeline for each push to the default branch
+    # and each tag, which GitHub Actions runs: only a pull request's events
+    # run the checks here.
+    when:
+      equal: [pull_request, << pipeline.event.name >>]
 {%- else %}
   merge-request:
 {%- endif %}
