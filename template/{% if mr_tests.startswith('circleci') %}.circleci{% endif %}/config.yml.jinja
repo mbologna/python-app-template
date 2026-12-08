@@ -1,4 +1,30 @@
-{% if mr_tests == 'circleci-all' -%}
+{% if forge == 'github' -%}
+# Every pull-request check on CircleCI's free plan (30,000 credits a month,
+# about 6,000 small Docker minutes), not on GitHub Actions, which bills a
+# private repository's jobs in whole minutes. The same work as the
+# pull-request jobs of mbologna/.github's reusable workflows, which
+# .github/workflows/ci.yml no longer runs on pull requests:
+# - test: python-ci's ruff, the tests with the coverage gate (fail_under in
+#   pyproject.toml) and pip-audit on the locked runtime dependencies
+{%- if test_python_floor %}, then
+#   the tests on Python {{ python_floor }}, as the python-floor job
+{%- endif %}
+{%- if kind != 'package' %}, and
+#   docker-ci's yamllint on the workflows
+{%- endif %};
+# - changes, then commits: the commit check (commitlint-range, as
+#   commits.yml) and python-ci's merge-conflict marker and empty template
+#   update checks;
+{%- if kind != 'package' %}
+# - hadolint, when the Dockerfile changed, as docker-ci's lint job;
+# - build-check: docker-ci's build on a pull request, unless every changed
+#   file matches its skip_paths: the image built without pushing, the image
+#   policy check and the smoke test (smoke_cmd), one job per platform.
+{%- endif %}
+# CircleCI's GitHub App reports each job to the pull request as a check.
+# Pushes to main, tags, the schedule, manual runs and releases stay on
+# GitHub Actions.
+{%- elif mr_tests == 'circleci-all' -%}
 # Every merge-request check on CircleCI's free plan (30,000 credits a month,
 # about 6,000 small Docker minutes), not on GitLab's 400 shared-runner
 # minutes for the whole namespace. The same work as ci-templates' jobs,
@@ -35,8 +61,13 @@ jobs:
       # (requires-python sets the oldest), as .gitlab-ci.yml's test image.
       - image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
 {%- else %}
+{%- if forge == 'github' %}
+      # The Python the image ships, the version python-ci tests on: the
+      # Dockerfile's final stage, which the same Renovate update moves.
+{%- else %}
       # The Python the image ships, as .gitlab-ci.yml's test image was: the
       # Dockerfile's final stage, which the same Renovate update moves.
+{%- endif %}
 {%- if base_variant == "alpine" %}
       - image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 {%- else %}
@@ -48,6 +79,9 @@ jobs:
       UV_PYTHON_DOWNLOADS: never
       UV_CACHE_DIR: /root/.cache/uv
       PIP_AUDIT_VERSION: "2.10.1"
+{%- if forge == 'github' and kind != 'package' %}
+      YAMLLINT_VERSION: "1.38.0"
+{%- endif %}
     steps:
 {%- if kind != 'package' and base_variant == "alpine" %}
       # checkout needs git and ssh, which the alpine image lacks
@@ -92,6 +126,36 @@ jobs:
           command: |
             uv export --frozen --no-dev --no-emit-project --no-hashes --format requirements-txt > /tmp/runtime-requirements.txt
             uvx "pip-audit==$PIP_AUDIT_VERSION" -r /tmp/runtime-requirements.txt --no-deps --disable-pip
+{%- if forge == 'github' and test_python_floor %}
+      - run:
+          name: Tests on Python {{ python_floor }}
+          command: |
+            # python-floor's run: the oldest Python requires-python allows,
+            # which uv downloads. pytest-cov reads fail_under itself.
+            UV_PYTHON_DOWNLOADS=automatic UV_PROJECT_ENVIRONMENT=/tmp/floor \
+              uv run --locked --python {{ python_floor }} pytest --cov --cov-report=term-missing
+{%- endif %}
+{%- if forge == 'github' and kind != 'package' %}
+      - run:
+          name: yamllint
+          command: |
+            # docker-ci's lint job: the workflows, with its configuration.
+            printf '%s\n' \
+              'extends: default' \
+              'rules:' \
+              '  line-length:' \
+              '    max: 120' \
+              '    level: warning' \
+              '  truthy:' \
+              "    allowed-values: ['true', 'false', 'on', 'off', 'yes', 'no']" \
+              '  empty-lines:' \
+              '    max: 2' \
+              '    max-start: 0' \
+              '    max-end: 1' \
+              '  document-start: disable' \
+              '  new-line-at-end-of-file: disable' > /tmp/yamllint.yaml
+            uvx "yamllint==$YAMLLINT_VERSION" -c /tmp/yamllint.yaml .github/workflows/
+{%- endif %}
       - run: uv cache prune --ci
       - save_cache:
           key: uv-v1-{% raw %}{{ checksum "uv.lock" }}{% endraw %}
@@ -126,9 +190,28 @@ jobs:
       - run:
           name: Changed files
           command: |
+{%- if forge == 'github' %}
+            # The pull request's base, from the event CircleCI's GitHub App
+            # received (an empty pipeline value can read <nil>); without
+            # one, or when the checkout lacks it, the base branch's tip.
+            base_sha="<< pipeline.event.github.pull_request.base.sha >>"
+            base_ref="<< pipeline.event.github.pull_request.base.ref >>"
+            case "$base_sha" in "" | "<nil>") base_sha= ;; esac
+            case "$base_ref" in "" | "<nil>") base_ref= ;; esac
+            if [ -z "$base_sha" ] || ! git cat-file -e "$base_sha^{commit}" 2> /dev/null; then
+              if [ -z "$base_ref" ]; then
+                base_ref=$(git symbolic-ref --short refs/remotes/origin/HEAD 2> /dev/null || echo origin/main)
+                base_ref=${base_ref#origin/}
+              fi
+              git fetch -q origin "$base_ref"
+              base_sha=$(git rev-parse FETCH_HEAD)
+            fi
+            base=$(git merge-base "$base_sha" HEAD)
+{%- else %}
             default=$(git symbolic-ref --short refs/remotes/origin/HEAD 2> /dev/null || echo origin/main)
             git fetch -q origin "${default#origin/}"
             base=$(git merge-base FETCH_HEAD HEAD)
+{%- endif %}
             echo "$base" > base-sha.txt
             git diff --name-only "$base" HEAD | tee changed-files.txt
       - persist_to_workspace:
@@ -136,8 +219,16 @@ jobs:
           paths:
             - .
 
+{%- if forge == 'github' %}
+
+  # commits.yml's check, every commit since the default branch follows the
+  # commit rules, and python-ci's: no merge-conflict marker is left, nor an
+  # empty template update.
+{%- else %}
+
   # The commits component's checks: every commit since the default branch
   # follows the commit rules, and no merge-conflict marker is left.
+{%- endif %}
   commits:
     docker:
       - image: ghcr.io/mbologna/commitlint-config:0.4.1@sha256:fdcefa9309e6c644b7666c82be496aee02368d3245aba32f702d77edc642d72f
@@ -162,9 +253,24 @@ jobs:
               echo "Merge conflict markers found (above): resolve them." >&2
               exit 1
             fi
+{%- if forge == 'github' %}
+      - run:
+          name: Empty template update
+          command: |
+            if git grep -nF '#copier updated' -- .copier-answers.yml; then
+              echo "Renovate's copier update changed nothing but this line: the template was not updated. Run copier update --vcs-ref <version> and commit the result." >&2
+              exit 1
+            fi
+{%- endif %}
 {%- if kind != 'package' %}
 
+{%- if forge == 'github' %}
+
+  # docker-ci's hadolint step: the Dockerfile, when this branch changed it.
+{%- else %}
+
   # hadolint's component: the Dockerfile, when this branch changed it.
+{%- endif %}
   hadolint:
     docker:
       - image: hadolint/hadolint:v2.15.1-alpine@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552
@@ -175,12 +281,72 @@ jobs:
       - run:
           name: hadolint
           command: |
+{%- if forge == 'github' %}
+            # docker-ci's: only when the Dockerfile or hadolint's config
+            # changed (always when the changed files are unknown), with
+            # DL3006 and DL3007 (an untagged or :latest base) as errors.
+            if [ -s changed-files.txt ] && ! grep -qxE 'Dockerfile|\.hadolint\.ya?ml' changed-files.txt; then
+              echo "Neither the Dockerfile nor hadolint's config changed."
+              exit 0
+            fi
+            hadolint --failure-threshold error --error DL3006 --error DL3007 Dockerfile
+{%- else %}
             if ! grep -qx Dockerfile changed-files.txt; then
               echo "The Dockerfile didn't change."
               exit 0
             fi
             printf 'override:\n  error:\n    - DL3006\n    - DL3007\n' > .hadolint.yaml
             hadolint --config .hadolint.yaml --failure-threshold error Dockerfile
+{%- endif %}
+
+{%- if forge == 'github' %}
+
+  # docker-ci's build on a pull request: unless every changed file matches
+  # docker-ci's default skip_paths, the image is built without pushing, the
+  # image policy check reads it and the smoke test runs it. A Linux VM, for
+  # its Docker; one job per platform, each on its own architecture.
+  build-check:
+    parameters:
+      resource_class:
+        description: medium builds linux/amd64, arm.medium linux/arm64
+        type: string
+        default: medium
+    machine:
+      image: ubuntu-2604:current
+    resource_class: << parameters.resource_class >>
+    environment:
+      IMAGE_POLICY_DOCS: https://github.com/mbologna/.github#image-policy-check
+{%- if smoke_cmd != 'none' %}
+      SMOKE_CMD: '{{ smoke_cmd | replace("'", "''") }}'
+{%- endif %}
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Build check
+          command: |
+            # docker-ci's default skip_paths (bash patterns: * also matches /).
+            skip=".github/* docs/* tests/* *.md renovate.json .pre-commit-config.yaml .gitignore LICENSE"
+            set -f
+            build=
+            if [ -s changed-files.txt ]; then
+              while IFS= read -r file; do
+                skipped=
+                for pattern in $skip; do
+                  case "$file" in $pattern) skipped=1; break ;; esac
+                done
+                if [ -z "$skipped" ]; then build=$file; break; fi
+              done < changed-files.txt
+              if [ -z "$build" ]; then
+                echo "Build check skipped: every changed file matches skip_paths."
+                exit 0
+              fi
+              echo "Build check: $build changed."
+            else
+              echo "Build check: no changed files known, so the image builds."
+            fi
+            set +f
+{%- else %}
 
   # kaniko-build's check job: when a build input changed (check_paths) and
   # not only skip_paths files, kaniko builds the image without pushing, with
@@ -240,6 +406,7 @@ jobs:
               exit 0
             fi
             echo "Build check: $build changed."
+{%- endif %}
 {% raw %}
             image_policy() (
               PATH=/busybox:$PATH
@@ -405,6 +572,45 @@ jobs:
               exit "$status"
             )
 {% endraw %}
+{%- if forge == 'github' %}
+            docker build --label "org.opencontainers.image.revision=$CIRCLE_SHA1" -t smoke.local/image .
+            # docker save writes an OCI image layout, which the check reads.
+            mkdir -p /tmp/image-oci
+            docker save smoke.local/image | tar -xf - -C /tmp/image-oci
+            image_policy /tmp/image-oci
+{%- if smoke_cmd != 'none' %}
+      - run:
+          name: Smoke test
+          command: |
+            # docker-ci's: the image run without network, for at most 120
+            # seconds. smoke_cmd must exit 0; when it is empty, the
+            # entrypoint's --help only warns.
+            if [ ! -e /tmp/image-oci/index.json ]; then
+              echo "No image built."
+              exit 0
+            fi
+            if [ -n "$SMOKE_CMD" ]; then
+              echo "Smoke test: sh -c '$SMOKE_CMD' in the image"
+              run=(--entrypoint sh smoke.local/image -c "$SMOKE_CMD")
+            else
+              echo "Smoke test: the image's entrypoint with --help"
+              run=(smoke.local/image --help)
+            fi
+            rc=0
+            timeout --kill-after=10 120 docker run --rm --network none "${run[@]}" || rc=$?
+            if [ "$rc" = 0 ]; then
+              echo "Smoke test passed"
+              exit 0
+            fi
+            why="exited $rc"
+            if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then why="was still running after 120 seconds"; fi
+            if [ -n "$SMOKE_CMD" ]; then
+              echo "The image failed its smoke test (smoke_cmd $why)." >&2
+              exit 1
+            fi
+            echo "Warning: the image's entrypoint with --help $why. Not a failure: set smoke_cmd to a command that exits 0 when the image works."
+{%- endif %}
+{%- else %}
             /kaniko/executor \
               --context "$PWD" \
               --dockerfile "$KANIKO_DOCKERFILE" \
@@ -416,9 +622,14 @@ jobs:
             image_policy /kaniko/image-oci
 {%- endif %}
 {%- endif %}
+{%- endif %}
 
 workflows:
+{%- if forge == 'github' %}
+  pull-request:
+{%- else %}
   merge-request:
+{%- endif %}
     jobs:
       - test
 {%- if mr_tests == 'circleci-all' %}
@@ -428,6 +639,17 @@ workflows:
 {%- if kind != 'package' %}
       - hadolint:
           requires: [changes]
+{%- if forge == 'github' %}
+      - build-check:
+          name: build-check
+          requires: [changes]
+{%- if not image_platforms.strip() or 'linux/arm64' in image_platforms %}
+      - build-check:
+          name: build-check-arm64
+          requires: [changes]
+          resource_class: arm.medium
+{%- endif %}
+{%- else %}
 {%- set subdirs = extra_images.split() %}
       - build-check:
           name: build-check
@@ -442,5 +664,6 @@ workflows:
           dockerfile: {{ d }}/Dockerfile
           skip_paths: "src/* Dockerfile pyproject.toml uv.lock requirements-uv.txt{% for o in subdirs if o != d %} {{ o }}/*{% endfor %}"
 {%- endfor %}
+{%- endif %}
 {%- endif %}
 {%- endif %}

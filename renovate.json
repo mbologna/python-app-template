@@ -34,6 +34,14 @@
     },
     {
       "customType": "regex",
+      "description": "yamllint in the rendered CircleCI config of a GitHub app, which runs docker-ci's workflow lint on pull requests.",
+      "managerFilePatterns": ["/^template/.*\\.circleci.*/config\\.yml\\.jinja$/"],
+      "matchStrings": ["YAMLLINT_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "depNameTemplate": "yamllint",
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
       "description": "The rendered .gitlab-ci.yml's ci-templates components, all at one version.",
       "managerFilePatterns": ["/^template/.*gitlab-ci\\.yml.*\\.jinja$/"],
       "matchStrings": ["component: gitlab\\.com/(?<depName>mbologna/ci-templates)/[a-z-]+@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],

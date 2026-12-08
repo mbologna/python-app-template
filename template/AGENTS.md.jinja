@@ -69,6 +69,11 @@
 - Merge requests run ruff, the tests and pip-audit on CircleCI
   (`.circleci/config.yml`), which reports to the merge request as a commit
   status; `.gitlab-ci.yml`'s `test` job runs them only in a manual pipeline.
+{%- elif forge == 'github' and mr_tests == 'circleci-all' %}
+- Pull requests run their checks on CircleCI (`.circleci/config.yml`): ruff,
+  the tests, pip-audit and the commit check{% if not package %}, hadolint and the image build
+  with its smoke test{% endif %}. CircleCI's GitHub App reports them as checks;
+  GitHub Actions runs pushes to main, tags, the schedule and manual runs.
 {%- endif %}
 - Coverage may not drop below `fail_under` in `pyproject.toml`; raise it
   when tests are added, through the template answer so the two stay equal:
