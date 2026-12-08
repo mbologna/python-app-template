@@ -105,6 +105,12 @@ repositories:
   publishes the image), and auto-release still runs;
 - no reruns without a reason.
 
+`mr_tests: circleci-all` moves every pull or merge request's checks to
+CircleCI's free plan, on either forge (README, "Merge-request tests on
+CircleCI"). `.circleci/config.yml` repeats the pull-request work of
+ci-templates' jobs on GitLab and of `.github`'s reusable workflows on
+GitHub: a change to that work there needs the same change here.
+
 This repository is public, so its own CI costs nothing; the rules are for
 what it renders.
 

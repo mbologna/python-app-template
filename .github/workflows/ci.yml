@@ -50,6 +50,14 @@ jobs:
             run: --help
             user: "1000:1000"
             port: ""
+          - name: GitHub, private, pull-request checks on CircleCI
+            answers: |
+              repo_public: false
+              mr_tests: circleci-all
+            circleci: true
+            run: --help
+            user: "1000:1000"
+            port: ""
           - name: GitLab, alpine, several programs, extra image, no licence
             answers: |
               forge: gitlab
@@ -239,15 +247,32 @@ jobs:
       # mr_tests: circleci: run the rendered CircleCI job's commands here (the
       # image's uv and the synced environment stand in for its install
       # steps), and check that GitLab's test job is left to manual pipelines.
+      # On GitHub (circleci-all), check that no workflow runs on a pull
+      # request and that CircleCI has every pull-request job.
       - name: CircleCI's steps
         if: matrix.circleci
         working-directory: ${{ env.OUT }}
         run: |
-          # shellcheck disable=SC2016 # the $ is the literal GitLab variable
-          grep -q 'if: $CI_PIPELINE_SOURCE == "web"' .gitlab-ci.yml
+          if grep -q '^forge: github' .copier-answers.yml; then
+            test ! -e .github/workflows/commits.yml
+            if grep -rqE '^ +pull_request:' .github/workflows/; then
+              echo "::error::a workflow still runs on pull requests"; exit 1
+            fi
+            uv run --no-project --with pyyaml python - <<'PY'
+          import yaml
+          cc = yaml.safe_load(open(".circleci/config.yml"))
+          jobs = [j if isinstance(j, str) else next(iter(j)) for j in cc["workflows"]["pull-request"]["jobs"]]
+          want = {"test", "changes", "commits", "hadolint", "build-check"}
+          assert want <= set(jobs), f"CircleCI jobs missing: {want - set(jobs)}"
+          print("GitHub circleci-all: CircleCI jobs:", jobs)
+          PY
+          else
+            # shellcheck disable=SC2016 # the $ is the literal GitLab variable
+            grep -q 'if: $CI_PIPELINE_SOURCE == "web"' .gitlab-ci.yml
+          fi
           # circleci-all: GitLab's merge-request jobs are off and CircleCI
           # has each of them.
-          if grep -q '^mr_tests: circleci-all' .copier-answers.yml; then
+          if grep -q '^mr_tests: circleci-all' .copier-answers.yml && grep -q '^forge: gitlab' .copier-answers.yml; then
             uv run --no-project --with pyyaml python - <<'PY'
           import yaml
           gl = yaml.safe_load(open(".gitlab-ci.yml"))
@@ -268,7 +293,7 @@ jobs:
           print("\n".join(f"export {k}={str(v)!r}" for k, v in env.items() if k != "UV_CACHE_DIR"))
           for step in job["steps"]:
               run = step.get("run") if isinstance(step, dict) else None
-              if isinstance(run, dict) and run["name"] in ("ruff", "Tests with the coverage gate", "pip-audit"):
+              if isinstance(run, dict) and run["name"] in ("ruff", "Tests with the coverage gate", "pip-audit", "yamllint"):
                   print(run["command"])
           PY
           bash "$RUNNER_TEMP/circleci.sh"

@@ -14,7 +14,13 @@ name: CI
 {%- if releases %}
     tags: ["v*.*.*"]
 {%- endif %}
+{%- if mr_tests == 'circleci-all' %}
+  # No pull_request: CircleCI runs every pull-request check
+  # (.circleci/config.yml), on its free plan instead of this repository's
+  # Actions minutes.
+{%- else %}
   pull_request:
+{%- endif %}
 {%- if releases or changelog %}
   schedule:
     - cron: "0 6 * * 1"
@@ -132,12 +138,20 @@ jobs:
       # a private repository pays for every build minute.
       platforms: {{ image_platforms | replace(' ', '') }}
 {%- endif %}
-{%- if releases %}
+{%- if releases and mr_tests == 'circleci-all' %}
+      # Only release tags publish the image (auto-release dispatches
+      # their build); CircleCI builds pull requests' images without pushing.
+      publish: release
+{%- elif releases %}
       # Only release tags publish the image (auto-release dispatches
       # their build); pull requests build it without pushing.
       publish: release
 {%- else %}
-{%- if changelog %}
+{%- if mr_tests == 'circleci-all' %}
+      # Every push to main publishes the image, tagged latest and
+      # sha-<commit>; CircleCI builds pull requests' images without
+      # pushing.{% if changelog %} The release tags build nothing.{% endif %}
+{%- elif changelog %}
       # Every push to main publishes the image, tagged latest and
       # sha-<commit>; pull requests build it without pushing. The release
       # tags build nothing.

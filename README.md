@@ -106,7 +106,7 @@ separated by spaces, for example `-d 'runtime_packages=tzdata curl'`.
 | `image_platforms` | empty | GitHub app: docker-ci's `platforms`, comma-separated. Empty builds docker-ci's default, `linux/amd64,linux/arm64`; `linux/amd64` alone halves the build minutes of an image that runs only on amd64 hosts, which counts in a private repository |
 | `extra_images` | empty | GitLab app: subdirectories with their own `Dockerfile`. Each builds `$CI_REGISTRY_IMAGE/<subdirectory>` through container-app's `images` input. See [Several images](#several-images) |
 | `changed_images_only` | yes | GitLab app, with `extra_images`: container-app's `changed_images_only`. Yes: a release rebuilds only the images whose files changed, and those a fresh rebuild names. No: every release rebuilds every image. See [Several images](#several-images) |
-| `mr_tests` | `gitlab` | GitLab: where merge requests run ruff, the tests and pip-audit. `gitlab` runs ci-templates' `python-test`; `circleci` renders `.circleci/config.yml` for CircleCI's free plan and keeps the `test` job for manual pipelines; `circleci-all` moves every merge-request check there (the commit check, and for an app hadolint and the build check), so a merge request starts no GitLab pipeline. See [Merge-request tests on CircleCI](#merge-request-tests-on-circleci) |
+| `mr_tests` | GitHub: `github`; GitLab: `gitlab` | Where pull and merge requests run their checks. GitLab: `gitlab` runs ci-templates' `python-test`; `circleci` renders `.circleci/config.yml` for CircleCI's free plan and keeps the `test` job for manual pipelines; `circleci-all` moves every merge-request check there (the commit check, and for an app hadolint and the build check), so a merge request starts no GitLab pipeline. GitHub: `github` runs them on GitHub Actions; `circleci-all` moves every pull-request check to CircleCI, for a private repository's Actions minutes. See [Merge-request tests on CircleCI](#merge-request-tests-on-circleci) |
 | `owned_files` | none | Files the project owns; see [Owning a file](#owning-a-file) |
 
 Docker Hub pushes are off in every generated project: docker-ci pushes to
@@ -273,6 +273,40 @@ CircleCI has no API for this, so a project is connected once, in this order:
    trigger exists, a branch without the config gets a failing CircleCI run.
 
 The free plan allows 10 projects per organisation.
+
+### Pull-request checks on CircleCI (GitHub)
+
+A private GitHub repository pays for its Actions minutes, and GitHub bills
+each job in whole minutes, so a pull request's handful of short jobs costs
+several minutes. `mr_tests: circleci-all` on GitHub moves every
+pull-request check to CircleCI's free plan:
+
+- `.circleci/config.yml` runs the pull-request work of `.github`'s
+  reusable workflows: `test` (python-ci's ruff, the tests with the coverage
+  gate and pip-audit, the tests on `python_floor` with `test_python_floor`,
+  and for an app docker-ci's yamllint on the workflows), `changes`, then
+  `commits` (commits.yml's commitlint-range and python-ci's
+  merge-conflict marker and empty template update checks) and, for an
+  app, `hadolint` and `build-check`. `build-check` is docker-ci's
+  pull-request build on a Linux VM, one job per platform in
+  `image_platforms`: unless every changed file matches docker-ci's default
+  `skip_paths`, it builds the image without pushing, runs the image policy
+  check (the same code as docker-ci's; keep them in step) and the smoke
+  test (`smoke_cmd`). CircleCI's GitHub App reports each job to the pull
+  request as a commit status, `ci/circleci: <job>`.
+- `.github/workflows/ci.yml` loses its `pull_request` trigger and
+  `commits.yml` goes, so a pull request runs no Actions job. Pushes to
+  main, tags, the schedule, manual runs and releases stay on GitHub
+  Actions, unchanged. A Codecov upload, with `codecov`, then comes only
+  from main's runs.
+- Renovate, which merges a private repository's pull requests itself once
+  every check on the commit is green, waits for CircleCI's statuses.
+
+CircleCI is connected once per repository, in this order: Create Project
+for the repository (GitHub App), Add Pipeline from `.circleci/config.yml`,
+and Add Trigger for pull requests only. Then open the pull request that
+answers `mr_tests: circleci-all`; its own checks already run on CircleCI.
+Switching back is answering `github` again.
 
 ## Entry points
 
@@ -450,10 +484,10 @@ copier manager offers generated projects. See the
 
 ## Development
 
-CI renders the template in ten answer combinations. Seven are apps,
+CI renders the template in eleven answer combinations. Eight are apps,
 covering both forges, the three release modes, both base images, the three
-entry-point styles, every licence kind, the image questions and both
-`changed_images_only` settings. Three are packages: GitHub without
+entry-point styles, every licence kind, the image questions, both
+`changed_images_only` settings and every `mr_tests` value. Three are packages: GitHub without
 releases, a GitHub library published to PyPI with a 3.10 floor, and GitLab
 with changelog releases. Each result runs ruff, its tests with the coverage
 gate, pre-commit and, on GitHub, actionlint. An app also runs hadolint, an
