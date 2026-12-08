@@ -301,6 +301,10 @@ pull-request check to CircleCI's free plan:
   from main's runs.
 - Renovate, which merges a private repository's pull requests itself once
   every check on the commit is green, waits for CircleCI's statuses.
+- The pull-request trigger also starts a pipeline for each push to the
+  default branch and each tag, work GitHub Actions already does; the
+  workflow's `when` runs only on a pull request's events, so those
+  pipelines run no job.
 
 CircleCI is connected once per repository, in this order: Create Project
 for the repository (GitHub App), Add Pipeline from `.circleci/config.yml`,
