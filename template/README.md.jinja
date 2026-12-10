@@ -9,7 +9,6 @@
 {#- shields.io static badges: a dash in the text is written as two. -#}
 {%- set name_badge = project_name | replace('-', '--') -%}
 {%- set has_releases = ships_releases or changelog_releases -%}
-{%- set floor = python_floor if package else '3.15' -%}
 {%- set b = [] -%}
 {%- if forge == 'github' -%}
 {%- set _ = b.append('[![CI](' ~ gh ~ '/actions/workflows/ci.yml/badge.svg)](' ~ gh ~ '/actions/workflows/ci.yml)') -%}
@@ -31,22 +30,14 @@
 {%- if pypi_publish -%}
 {%- set _ = b.append('[![PyPI](https://img.shields.io/pypi/v/' ~ project_name ~ ')](https://pypi.org/project/' ~ project_name ~ '/)') -%}
 {%- set _ = b.append('[![Python](https://img.shields.io/pypi/pyversions/' ~ project_name ~ ')](https://pypi.org/project/' ~ project_name ~ '/)') -%}
-{%- else -%}
-{%- set _ = b.append('[![Python](https://img.shields.io/badge/python-%E2%89%A5' ~ floor ~ '-blue?logo=python&logoColor=white)](pyproject.toml)') -%}
+{%- elif package -%}
+{%- set _ = b.append('[![Python](https://img.shields.io/badge/python-%E2%89%A5' ~ python_floor ~ '-blue?logo=python&logoColor=white)](pyproject.toml)') -%}
 {%- endif -%}
 {%- if not package and forge == 'github' -%}
 {%- set _ = b.append('[![image](https://img.shields.io/badge/image-ghcr.io%2Fmbologna%2F' ~ name_badge ~ '-blue?logo=docker&logoColor=white)](' ~ gh ~ '/pkgs/container/' ~ project_name ~ ')') -%}
 {%- elif not package -%}
 {%- set _ = b.append('[![image](https://img.shields.io/badge/image-registry.gitlab.com%2Fmbologna%2F' ~ name_badge ~ '-blue?logo=docker&logoColor=white)](' ~ gl ~ '/container_registry)') -%}
 {%- endif -%}
-{%- set _ = b.append('[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)') -%}
-{%- set _ = b.append('[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)') -%}
-{%- set _ = b.append('[![Checked with mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/)') -%}
-{%- set _ = b.append('[![security: bandit](https://img.shields.io/badge/security-bandit-yellow.svg)](https://github.com/PyCQA/bandit)') -%}
-{%- set _ = b.append('[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)') -%}
-{%- set _ = b.append('[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://docs.renovatebot.com/)') -%}
-{%- set _ = b.append('[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)') -%}
-{%- set _ = b.append('[![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/mbologna/python-app-template)') -%}
 # {{ project_name }}
 
 {{ b | join('\n') }}

@@ -3,8 +3,6 @@
 [![CI](https://github.com/mbologna/python-app-template/actions/workflows/ci.yml/badge.svg)](https://github.com/mbologna/python-app-template/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/mbologna/python-app-template?sort=semver)](https://github.com/mbologna/python-app-template/releases)
 [![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/copier-org/copier)
-[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://docs.renovatebot.com/)
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
 
 A [Copier](https://copier.readthedocs.io/) template for a small Python
 application shipped as a container image: a CronJob, a bot or a small web
@@ -351,9 +349,8 @@ skeleton, so the projects read alike and a template change to the shared
 text can be ported by hand:
 
 - `README.md`: the title, the badges the template renders for the answers
-  (CI, coverage, the latest release, PyPI or the Python floor, the image,
-  and the tools: uv, Ruff, mypy, bandit, pre-commit, Renovate, Conventional
-  Commits, Copier), the description, the project's own sections, then
+  (CI, coverage, the latest release, PyPI or a package's Python floor, and
+  an app's image), the description, the project's own sections, then
   Development, Why not an existing tool, Versioning and Licence. The
   template renders a stub under Why not an existing tool for the project
   to replace.
