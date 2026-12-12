@@ -5,9 +5,9 @@
 # /opt/venv. Same base image and digest as the runtime stage, so compiled
 # wheels match the Python they run on.
 {% if base_variant == "alpine" -%}
-FROM python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS build
+FROM python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79 AS build
 {%- else -%}
-FROM python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS build
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS build
 {%- endif %}
 
 {% if build_packages.split() -%}
@@ -46,9 +46,9 @@ COPY src/ src/
 RUN uv sync --locked --no-dev --no-editable
 
 {% if base_variant == "alpine" -%}
-FROM python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+FROM python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79
 {%- else -%}
-FROM python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 {%- endif %}
 {%- if ships_releases %}
 # The CI pipeline adds org.opencontainers.image.source and .revision, and
