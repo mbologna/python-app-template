@@ -456,7 +456,7 @@ jobs:
     needs: [render, update, lint]
     permissions:
       contents: write
-    uses: mbologna/.github/.github/workflows/auto-release.yml@a6cb9019692f50632c062c560aec708ec6a0893b # main
+    uses: mbologna/.github/.github/workflows/auto-release.yml@155802901b36dc848a4b7eab4377cd6afbb3325e # main
     with:
       strategy: conventional
       # Nothing builds on a tag: the tag itself is the release.
