@@ -59,7 +59,7 @@ jobs:
 {%- if kind == 'package' %}
       # The Python CI tests on, the newest the package supports
       # (requires-python sets the oldest), as .gitlab-ci.yml's test image.
-      - image: python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+      - image: python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 {%- else %}
 {%- if forge == 'github' %}
       # The Python the image ships, the version python-ci tests on: the
@@ -71,7 +71,7 @@ jobs:
 {%- if base_variant == "alpine" %}
       - image: python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79
 {%- else %}
-      - image: python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+      - image: python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 {%- endif %}
 {%- endif %}
     resource_class: small
@@ -169,11 +169,11 @@ jobs:
   changes:
     docker:
 {%- if kind == 'package' %}
-      - image: python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+      - image: python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 {%- elif base_variant == "alpine" %}
       - image: python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79
 {%- else %}
-      - image: python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+      - image: python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 {%- endif %}
     resource_class: small
     steps:
