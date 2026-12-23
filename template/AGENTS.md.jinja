@@ -42,14 +42,14 @@
 - Conventional Commits, header at most 72 characters. The commit subjects
   that reach main are the release notes: `feat`/`fix`/`perf`/`revert` release, `refactor`,
   `test`, `docs`, `ci`, `chore` don't (a dependency update to runtime files
-  ships in the {{ 'weekly' if forge == 'github' else 'four-weekly' }} maintenance release). CI lints every commit with
+  ships in the next Monday maintenance release). CI lints every commit with
   [commitlint-config-mbologna](https://github.com/mbologna/commitlint-config)
   and rejects `fixup!` commits; {{ request }}s merge with a merge commit.
 {%- elif changelog_releases -%}
 - Conventional Commits, header at most 72 characters. The commit subjects
   that reach main are the changelog: `feat`/`fix`/`perf`/`revert` release, `refactor`,
   `test`, `docs`, `ci`, `chore` don't (a dependency update to runtime files
-  goes into the {{ 'weekly' if forge == 'github' else 'four-weekly' }} maintenance release). CI lints every commit with
+  goes into the next Monday maintenance release). CI lints every commit with
   [commitlint-config-mbologna](https://github.com/mbologna/commitlint-config)
   and rejects `fixup!` commits; {{ request }}s merge with a merge commit.
 {%- if not package %}
@@ -75,6 +75,10 @@
   with its smoke test{% endif %}. CircleCI's GitHub App reports them as checks;
   GitHub Actions runs pushes to main, tags, the schedule and manual runs.
 {%- endif %}
+- One worktree and one {{ request }} per task (the `session-pr` skill): work
+  on `<type>/<slug>` in `../{{ project_name }}.worktrees/<slug>`, run
+  `pre-commit run --from-ref origin/main --to-ref HEAD` and the tests before
+  pushing, and merge only when the owner says so. Never commit to `main`.
 - Coverage may not drop below `fail_under` in `pyproject.toml`; raise it
   when tests are added, through the template answer so the two stay equal:
   `uvx copier update --defaults --vcs-ref=:current: -d coverage_fail_under=N`.
