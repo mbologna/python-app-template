@@ -231,7 +231,7 @@ jobs:
 {%- endif %}
   commits:
     docker:
-      - image: ghcr.io/mbologna/commitlint-config:0.4.1@sha256:fdcefa9309e6c644b7666c82be496aee02368d3245aba32f702d77edc642d72f
+      - image: ghcr.io/mbologna/commitlint-config:0.5.1@sha256:a12c8907e9859dcd6799a8e90ea4422fc735380cb9f2b1a0e7ca79805e7f8175
     resource_class: small
     steps:
       - attach_workspace:
@@ -634,6 +634,14 @@ workflows:
       equal: [pull_request, << pipeline.event.name >>]
 {%- else %}
   merge-request:
+    # GitLab starts a pipeline for every push, the merge's push to main and
+    # tags included: only merge request branches run the checks here, so a
+    # merge does not run them a second time.
+    when:
+      and:
+        - not:
+            equal: [main, << pipeline.git.branch >>]
+        - not: << pipeline.git.tag >>
 {%- endif %}
     jobs:
       - test
