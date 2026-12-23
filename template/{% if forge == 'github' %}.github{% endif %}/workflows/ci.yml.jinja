@@ -84,7 +84,7 @@ jobs:
       github.event_name != 'schedule'
 {%- endif %}
 {%- endif %}
-    uses: mbologna/.github/.github/workflows/python-ci.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+    uses: mbologna/.github/.github/workflows/python-ci.yml@cabc3869f5730221136d300dbf51cbaf07b800a8 # main
     with:
       python_version: "3.15"
       enable_codecov: {{ codecov | lower }}
@@ -109,7 +109,7 @@ jobs:
       github.event_name != 'schedule'
 {%- endif %}
 {%- endif %}
-    uses: mbologna/.github/.github/workflows/python-ci.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+    uses: mbologna/.github/.github/workflows/python-ci.yml@cabc3869f5730221136d300dbf51cbaf07b800a8 # main
     with:
       python_version: "{{ python_floor }}"
       enable_codecov: false
@@ -130,7 +130,7 @@ jobs:
       id-token: write
       attestations: write
       security-events: write
-    uses: mbologna/.github/.github/workflows/docker-ci.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+    uses: mbologna/.github/.github/workflows/docker-ci.yml@cabc3869f5730221136d300dbf51cbaf07b800a8 # main
     with:
       image_name: {{ project_name }}
 {%- if image_platforms %}
@@ -205,7 +205,7 @@ jobs:
     permissions:
       contents: write
       actions: write
-    uses: mbologna/.github/.github/workflows/auto-release.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+    uses: mbologna/.github/.github/workflows/auto-release.yml@cabc3869f5730221136d300dbf51cbaf07b800a8 # main
     with:
       strategy: conventional
       image: ghcr.io/mbologna/{{ project_name }}
@@ -240,7 +240,7 @@ jobs:
     permissions:
       contents: write
 {%- endif %}
-    uses: mbologna/.github/.github/workflows/auto-release.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+    uses: mbologna/.github/.github/workflows/auto-release.yml@cabc3869f5730221136d300dbf51cbaf07b800a8 # main
     with:
       strategy: conventional
 {%- if pypi_publish %}
@@ -267,7 +267,7 @@ jobs:
     # contents: push the tag and create the Release.
     permissions:
       contents: write
-    uses: mbologna/.github/.github/workflows/auto-release.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+    uses: mbologna/.github/.github/workflows/auto-release.yml@cabc3869f5730221136d300dbf51cbaf07b800a8 # main
     with:
       strategy: conventional
       # The security strategy compares this Dockerfile's base image at the
