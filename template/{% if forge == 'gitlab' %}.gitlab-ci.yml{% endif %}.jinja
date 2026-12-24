@@ -23,11 +23,11 @@
 # - no releases: nothing runs on main beyond the merge request's checks.
 {%- endif %}
 include:
-  - component: gitlab.com/mbologna/ci-templates/base@11.0.0
-  - component: gitlab.com/mbologna/ci-templates/commits@11.0.0
-  - component: gitlab.com/mbologna/ci-templates/python-test@11.0.0
+  - component: gitlab.com/mbologna/ci-templates/base@11.1.0
+  - component: gitlab.com/mbologna/ci-templates/commits@11.1.0
+  - component: gitlab.com/mbologna/ci-templates/python-test@11.1.0
 {%- if changelog_releases %}
-  - component: gitlab.com/mbologna/ci-templates/auto-release@11.0.0
+  - component: gitlab.com/mbologna/ci-templates/auto-release@11.1.0
     inputs:
       strategy: conventional
 {%- endif %}
@@ -93,8 +93,8 @@ commits:
 #   report, push X.Y.Z, X.Y and latest, sign.
 {%- endif %}
 include:
-  - component: gitlab.com/mbologna/ci-templates/base@11.0.0
-  - component: gitlab.com/mbologna/ci-templates/container-app@11.0.0
+  - component: gitlab.com/mbologna/ci-templates/base@11.1.0
+  - component: gitlab.com/mbologna/ci-templates/container-app@11.1.0
     inputs:
       strategy: conventional
 {%- if smoke_cmd != 'auto' %}
@@ -129,7 +129,7 @@ include:
           IMAGE_SKIP_PATHS: "src/* Dockerfile pyproject.toml uv.lock requirements-uv.txt{% for o in subdirs if o != d %} {{ o }}/*{% endfor %}"
 {%- endfor %}
 {%- endif %}
-  - component: gitlab.com/mbologna/ci-templates/python-test@11.0.0
+  - component: gitlab.com/mbologna/ci-templates/python-test@11.1.0
 
 test:
   # The Python the image ships: the Dockerfile's final stage, which the
