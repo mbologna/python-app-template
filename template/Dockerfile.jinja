@@ -5,7 +5,7 @@
 # /opt/venv. Same base image and digest as the runtime stage, so compiled
 # wheels match the Python they run on.
 {% if base_variant == "alpine" -%}
-FROM python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79 AS build
+FROM python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS build
 {%- else -%}
 FROM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS build
 {%- endif %}
@@ -46,7 +46,7 @@ COPY src/ src/
 RUN uv sync --locked --no-dev --no-editable
 
 {% if base_variant == "alpine" -%}
-FROM python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79
+FROM python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
 {%- else -%}
 FROM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 {%- endif %}
