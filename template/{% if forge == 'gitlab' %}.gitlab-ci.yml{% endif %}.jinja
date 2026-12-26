@@ -23,11 +23,11 @@
 # - no releases: nothing runs on main beyond the merge request's checks.
 {%- endif %}
 include:
-  - component: gitlab.com/mbologna/ci-templates/base@11.1.0
-  - component: gitlab.com/mbologna/ci-templates/commits@11.1.0
-  - component: gitlab.com/mbologna/ci-templates/python-test@11.1.0
+  - component: gitlab.com/mbologna/ci-templates/base@11.2.0
+  - component: gitlab.com/mbologna/ci-templates/commits@11.2.0
+  - component: gitlab.com/mbologna/ci-templates/python-test@11.2.0
 {%- if changelog_releases %}
-  - component: gitlab.com/mbologna/ci-templates/auto-release@11.1.0
+  - component: gitlab.com/mbologna/ci-templates/auto-release@11.2.0
     inputs:
       strategy: conventional
 {%- endif %}
@@ -35,7 +35,7 @@ include:
 test:
   # The Python CI tests on, the newest the package supports (requires-python
   # sets the oldest). uv comes from requirements-uv.txt.
-  image: python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+  image: python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 {%- if mr_tests != 'gitlab' %}
   # Merge requests run these tests on CircleCI's free plan
   # (.circleci/config.yml, the same image and checks), not on GitLab's 400
@@ -93,8 +93,8 @@ commits:
 #   report, push X.Y.Z, X.Y and latest, sign.
 {%- endif %}
 include:
-  - component: gitlab.com/mbologna/ci-templates/base@11.1.0
-  - component: gitlab.com/mbologna/ci-templates/container-app@11.1.0
+  - component: gitlab.com/mbologna/ci-templates/base@11.2.0
+  - component: gitlab.com/mbologna/ci-templates/container-app@11.2.0
     inputs:
       strategy: conventional
 {%- if smoke_cmd != 'auto' %}
@@ -129,7 +129,7 @@ include:
           IMAGE_SKIP_PATHS: "src/* Dockerfile pyproject.toml uv.lock requirements-uv.txt{% for o in subdirs if o != d %} {{ o }}/*{% endfor %}"
 {%- endfor %}
 {%- endif %}
-  - component: gitlab.com/mbologna/ci-templates/python-test@11.1.0
+  - component: gitlab.com/mbologna/ci-templates/python-test@11.2.0
 
 test:
   # The Python the image ships: the Dockerfile's final stage, which the
@@ -137,7 +137,7 @@ test:
 {%- if base_variant == "alpine" %}
   image: python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79
 {%- else %}
-  image: python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+  image: python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 {%- endif %}
 {%- if mr_tests != 'gitlab' %}
   # Merge requests run these tests on CircleCI's free plan
