@@ -29,7 +29,7 @@ repos:
         require_serial: true
       - id: mypy
         name: mypy
-        entry: uv run --frozen --with mypy==2.4.1 mypy
+        entry: uv run --frozen --with mypy==2.5.0 mypy
         language: system
         types_or: [python, pyi]
         require_serial: true
@@ -76,7 +76,7 @@ repos:
 {%- if kind == 'app' %}
 
   - repo: https://github.com/hadolint/hadolint
-    rev: v2.16.1
+    rev: v2.17.0
     hooks:
       - id: hadolint
         # A Dockerfile under tests/ is a fixture, never built into an image.
